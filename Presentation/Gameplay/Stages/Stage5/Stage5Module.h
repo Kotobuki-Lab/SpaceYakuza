@@ -193,9 +193,12 @@ public:
      * @param shooter 更新対象
      * @param index 弱点または龍の節番号
      * @param position ワールド中心の出力先
+     * @param visibleFrom 非nullなら、この視点から機体に遮られる弱点を除外する、龍の節では判定しない
+     * @param radius 非nullなら弱点の境界半径を出力する、龍の節では変更しない
      * @return 攻撃可能な標的がある場合true
      */
-    static bool GetHomingTarget(const SideScrollingShooter& shooter, int index, Vector3& position);
+    static bool GetHomingTarget(const SideScrollingShooter& shooter, int index, Vector3& position,
+        const Vector3* visibleFrom = nullptr, float* radius = nullptr);
 
     /**
      * @brief 自機弾とEASTSOURCE部位の衝突または追尾座標を判定する
@@ -204,10 +207,12 @@ public:
      * @param boss EASTSOURCE本体
      * @param part 命中部位の出力先、座標取得時は部位番号の入力
      * @param aimPosition 非nullなら衝突判定せず攻撃可能な部位中心を取得する
+     * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
      * @return 命中または座標取得に成功した場合true
      */
     static bool TryHitBossPart(const SideScrollingShooter& shooter,
-        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr);
+        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr,
+        float* aimRadius = nullptr);
 
     /**
      * @brief EASTSOURCE撃破後の専用遷移を処理する

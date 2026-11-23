@@ -470,7 +470,9 @@ void SideScrollingShooter::Render3D(Renderer& renderer) const {
         Vector3 playerPosition = IsTayamaBattle() ? gameplayPlayerPosition :
             Vector3 {ToWorldX(Player().m_playerX), ToWorldY(Player().m_playerY),
                 Math::Lerp(SidePlaneZ, PlayerRailDepth(), railWeight)};
-        float playerPitch = 0.0f;
+        // 演出中を除き、2D/3D切替の補間率に合わせて操作由来の傾きを加える
+        const float bankWeight = cinematic ? 0.0f : railWeight;
+        float playerPitch = Player().m_bankPitch * bankWeight;
         StageDispatch::ApplyPlayerRenderCorrection(*this, playerPosition, playerPitch);
         if (!cinematic && railWeight > 0.01f && playerVisible) {
             const float groundTopY = StageDispatch::RailGroundY(*this);
@@ -479,7 +481,8 @@ void SideScrollingShooter::Render3D(Renderer& renderer) const {
                 1.05f, 0.82f, railWeight * 0.30f);
         }
         DrawPlayerModel(renderer, camera, playerPosition.x, playerPosition.y,
-            playerPosition.z, playerVisible, playerYaw, playerPitch, playerRoll);
+            playerPosition.z, playerVisible, playerYaw, playerPitch,
+            playerRoll + Player().m_bankRoll * bankWeight);
     });
     // 遷移中も同じカメラから砂嵐を描画して2D終点と一致させる
     if (m_stageNumber == 2) Stage2Module::DrawSandstorm(*this, renderer, camera);

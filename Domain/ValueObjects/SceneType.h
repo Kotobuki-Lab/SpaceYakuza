@@ -16,4 +16,5 @@ enum class SceneType {
     Ranking,
     SteamLobby,
     OnlineLobby,
+    Trailer,
 };

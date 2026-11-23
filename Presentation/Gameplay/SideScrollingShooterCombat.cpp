@@ -100,6 +100,16 @@ void SideScrollingShooter::TickPlayer() {
     if (Player().m_playerDestructionTimer > 0) return;
     float dx = static_cast<float>(Player().m_moveRight) - static_cast<float>(Player().m_moveLeft);
     float dy = static_cast<float>(Player().m_moveUp) - static_cast<float>(Player().m_moveDown);
+
+    // 3D視点では入力方向へ機体をロール・ピッチさせ、離すと水平へ戻す
+    // ponytail: TAYAMA周回はヨーが付き世界軸回転だと姿勢が崩れるため対象外、対応時は機体ローカル軸回転へ変える
+    const bool bankActive = IsRailGameplayActive() && !IsTayamaBattle();
+    constexpr float MaxBankRoll = 0.62f;
+    constexpr float MaxBankPitch = 0.30f;
+    constexpr float BankResponse = 0.12f;
+    Player().m_bankRoll = Math::Lerp(Player().m_bankRoll, bankActive ? -dx * MaxBankRoll : 0.0f, BankResponse);
+    Player().m_bankPitch = Math::Lerp(Player().m_bankPitch, bankActive ? -dy * MaxBankPitch : 0.0f, BankResponse);
+
     if (dx != 0.0f && dy != 0.0f) {
         dx *= 0.7071f;
         dy *= 0.7071f;
@@ -627,9 +637,23 @@ bool SideScrollingShooter::HitEnemyModel(const Shot& shot, const Enemy& enemy) c
     for (std::size_t i = 0; i < m_enemies.size(); ++i) {
         if (&enemy == &m_enemies[i]) { cache = &m_enemyModelCollision[i]; break; }
     }
+    if (!RecordEnemyModel(enemy, *cache)) return false;
+    for (const auto& primitive : cache->primitives) {
+        if (HitShotModelPrimitive(shot, primitive.shape, primitive.wvpMatrix)) return true;
+    }
+    return false;
+}
+
+/**
+ * @brief 敵機の描画部品をワールド行列として記録する
+ * @param enemy 記録する敵機
+ * @param cache 同一フレーム内で共有する記録先
+ * @return 記録済みの部品を使える場合true
+ */
+bool SideScrollingShooter::RecordEnemyModel(const Enemy& enemy, EnemyModelCollisionCache& cache) const {
     // 描画処理そのものを記録し、砲塔の照準・分離・破壊による形状変更も共有する
-    if (cache->frame != m_frame || cache->hp != enemy.bossPartHp) {
-        cache->primitives.clear();
+    if (cache.frame != m_frame || cache.hp != enemy.bossPartHp) {
+        cache.primitives.clear();
         auto& recorder = m_modelCollisionRenderer;
         recorder.BeginFrame();
         Camera3D camera;
@@ -665,15 +689,28 @@ bool SideScrollingShooter::HitEnemyModel(const Shot& shot, const Enemy& enemy) c
             if (command.type != RenderCommand::Type::Primitive3D || command.primitive.color.a < 0.99f) continue;
             Primitive3D primitive = command.primitive;
             primitive.wvpMatrix = inverse * primitive.wvpMatrix;
-            cache->primitives.push_back(primitive);
+            cache.primitives.push_back(primitive);
         }
-        cache->frame = m_frame;
-        cache->hp = enemy.bossPartHp;
+        cache.frame = m_frame;
+        cache.hp = enemy.bossPartHp;
     }
-    for (const auto& primitive : cache->primitives) {
-        if (HitShotModelPrimitive(shot, primitive.shape, primitive.wvpMatrix)) return true;
-    }
-    return false;
+    return true;
+}
+
+/**
+ * @brief 視点から標的への視線を描画部品が遮るか判定する
+ * @param shape 描画形状
+ * @param world モデルからワールドへの行列
+ * @param eye 視点
+ * @param target 標的の中心
+ * @param margin 標的自身の部品とみなす中心からの距離
+ * @return 遮る場合true
+ */
+bool SideScrollingShooter::BlocksSight(PrimitiveShape shape, const Matrix4x4& world,
+    const Vector3& eye, const Vector3& target, float margin) {
+    // ponytail: 標的近傍の部品は標的自身として除外する。部位と部品の対応表があれば正確に除外できる
+    if (ModelShotCollision::Hit(shape, world, target, target, margin, false)) return false;
+    return ModelShotCollision::Hit(shape, world, eye, target, 0.0f, false);
 }
 
 bool SideScrollingShooter::HitReflectFunnelModel(const Shot& shot, const Vector3& position,
@@ -1719,11 +1756,12 @@ void SideScrollingShooter::UpdateHomingShot(Shot& shot) {
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::TryHitBossPart(
-    const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition) const {
-    return StageDispatch::TryHitBossPart(*this, shot, boss, part, aimPosition);
+    const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) const {
+    return StageDispatch::TryHitBossPart(*this, shot, boss, part, aimPosition, aimRadius);
 }
 
 /**
@@ -1732,12 +1770,11 @@ bool SideScrollingShooter::TryHitBossPart(
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::TryHitDefaultBossPart(
-    const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition) const {
-
-
+    const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) const {
     // 既存ボスモデルのローカル座標に対応する、破壊可能部位の中心と当たり判定半径
     constexpr float ModelScale = 0.14f;
     constexpr float PartX[] = { 0.0f, 17.0f, -17.0f, 6.0f, -6.0f };
@@ -1747,6 +1784,7 @@ bool SideScrollingShooter::TryHitDefaultBossPart(
 
     for (int i = 0; i <= BossRightEngine; ++i) {
         if (boss.bossPartHp[i] <= 0 || (aimPosition && part != i)) continue;
+        if (aimRadius) *aimRadius = PartRadius[i];
         if (IsRailGameplayActive()) {
             const float partX = ToWorldX(boss.x) + PartX[i] * ModelScale;
             const float partY = ToWorldY(boss.y) + PartY[i] * ModelScale;

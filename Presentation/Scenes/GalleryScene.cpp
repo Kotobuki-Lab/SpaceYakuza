@@ -101,7 +101,7 @@ constexpr std::array<ExhibitDefinition, 19> Exhibits {{
     {GalleryEntry::Stage1Boss, "KOTO",
         "A MASSIVE COMMAND FIGHTER WITH SEPARATELY ARMORED SECTIONS",
         {"IDLE"}, 1, 0.32f, 18.0f},
-    {GalleryEntry::Stage2Boss, "RYOTA",
+    {GalleryEntry::Stage2Boss, "LUMI",
         "A LAND BATTLESHIP COMBINED WITH A SAND SUBMARINE",
         {"COMBINED", "TARGET TRACKING", "SEPARATION"}, 3, 0.72f, 22.0f},
     {GalleryEntry::Stage3Boss, "STAGE 3 FLAGSHIP",

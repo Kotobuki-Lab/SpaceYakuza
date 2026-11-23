@@ -205,17 +205,18 @@ bool SideScrollingShooter::StageDispatch::TryDamageStageTarget(
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::StageDispatch::TryHitBossPart(
     const SideScrollingShooter& shooter, const Shot& shot,
-    const Enemy& boss, BossPart& part, Vector3* aimPosition) {
+    const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) {
     switch (shooter.m_stageNumber) {
-    case 2: return Stage2Module::TryHitBossPart(shooter, shot, boss, part, aimPosition);
-    case 4: return Stage4Module::TryHitBossPart(shooter, shot, boss, part, aimPosition);
-    case 3: return Stage3Module::TryHitBossPart(shooter, shot, boss, part, aimPosition);
-    case 5: return Stage5Module::TryHitBossPart(shooter, shot, boss, part, aimPosition);
-    default: return shooter.TryHitDefaultBossPart(shot, boss, part, aimPosition);
+    case 2: return Stage2Module::TryHitBossPart(shooter, shot, boss, part, aimPosition, aimRadius);
+    case 4: return Stage4Module::TryHitBossPart(shooter, shot, boss, part, aimPosition, aimRadius);
+    case 3: return Stage3Module::TryHitBossPart(shooter, shot, boss, part, aimPosition, aimRadius);
+    case 5: return Stage5Module::TryHitBossPart(shooter, shot, boss, part, aimPosition, aimRadius);
+    default: return shooter.TryHitDefaultBossPart(shot, boss, part, aimPosition, aimRadius);
     }
 }
 

@@ -28,6 +28,7 @@
 #include "Presentation/Scenes/StoryScene.h"
 #include "Presentation/Scenes/EndingScene.h"
 #include "Presentation/Scenes/RankingScene.h"
+#include "Presentation/Scenes/TrailerScene.h"
 #if defined(SPACEYAKUZA_EDITION_Steam)
 #include "Infrastructure/ExternalServices/SteamCoopSession.h"
 #include "Presentation/Scenes/SteamLobbyScene.h"
@@ -79,7 +80,6 @@ int WINAPI wWinMain(
     PWSTR pCmdLine,
     int nCmdShow) {
     UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(pCmdLine);
 
     // COMとデバッグログを初期化する
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -191,8 +191,17 @@ int WINAPI wWinMain(
     app.AddScene<EndingScene>(SceneType::Ending);
     app.AddScene<RankingScene>(SceneType::Ranking);
 
+#if !defined(SPACEYAKUZA_EDITION_Floppy)
+    // --trailerで録画用のトレーラーを直接再生する、容量制限のあるFloppy版には含めない
+    app.AddScene<TrailerScene>(SceneType::Trailer);
+    const bool trailer = pCmdLine && wcsstr(pCmdLine, L"--trailer");
+#else
+    UNREFERENCED_PARAMETER(pCmdLine);
+    constexpr bool trailer = false;
+#endif
+
     // 初期シーンの設定
-    app.Initialize(SceneType::Title);
+    app.Initialize(trailer ? SceneType::Trailer : SceneType::Title);
 
     // 初期化処理にかかった時間をゲーム時間へ含めない
     Time::Initialize();

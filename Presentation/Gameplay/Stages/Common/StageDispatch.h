@@ -155,10 +155,12 @@ public:
      * @param boss 判定するボス
      * @param part 命中部位の格納先
      * @param aimPosition 非nullなら衝突判定せず指定部位の攻撃可能なワールド中心を取得する
+     * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
      * @return 現在ステージのボス部位へ命中した場合true、命中しない場合false
      */
     static bool TryHitBossPart(const SideScrollingShooter& shooter,
-        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr);
+        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr,
+        float* aimRadius = nullptr);
 
     /**
      * @brief 自機弾と現在ステージの専用ボス船体との判定を試みる

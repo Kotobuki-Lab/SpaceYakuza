@@ -1715,7 +1715,7 @@ bool SideScrollingShooter::CanToggleView() const {
 }
 
 void SideScrollingShooter::PlayCurrentStageBgm(bool force) {
-    if (m_isRestartingChapter || m_tutorialMode || !m_audio) return;
+    if (m_isRestartingChapter || m_tutorialMode || m_externalBgm || !m_audio) return;
     int stageToPlay = m_stageNumber;
     if (m_stageNumber == 5 && m_stage5.phase >= ShooterStages::Stage5::Phase::WallClimbTransition) {
         stageToPlay = 6;
@@ -1732,7 +1732,7 @@ void SideScrollingShooter::PlayCurrentStageBgm(bool force) {
 }
 
 void SideScrollingShooter::PlayCurrentBossBgm(bool force) {
-    if (m_isRestartingChapter || m_tutorialMode || !m_audio) return;
+    if (m_isRestartingChapter || m_tutorialMode || m_externalBgm || !m_audio) return;
     int stageToPlay = m_stageNumber;
     if (m_stageNumber == 5 && m_stage5.phase >= ShooterStages::Stage5::Phase::CarrierTransformation) {
         stageToPlay = 6;

@@ -1277,11 +1277,12 @@ float SideScrollingShooter::Stage3Module::Phase1FocusZ(const Enemy& boss) {
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::Stage3Module::TryHitBossPart(
     const SideScrollingShooter& shooter, const Shot& shot,
-    const Enemy& boss, BossPart& part, Vector3* aimPosition) {
+    const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) {
     if (shooter.m_bossIntroductionPhase != BossIntroductionPhase::None ||
         boss.motionAge > 0 ||
         boss.phase >= static_cast<float>(Stage3BossModelView::Phase1SectionCount)) {
@@ -1304,7 +1305,13 @@ bool SideScrollingShooter::Stage3Module::TryHitBossPart(
             transform.position.z + (-local.x * sine + local.z * cosine) * transform.scale
         };
         // 追尾照準も命中判定と同じ変形済み部位中心を使用する
-        if (aimPosition) { *aimPosition = world; return true; }
+        if (aimPosition) {
+            *aimPosition = world;
+            // 2Dでは船体描画と同じ固定平面へ部位の奥行きを畳む
+            if (!railMode) aimPosition->z = transform.position.z;
+            if (aimRadius) *aimRadius = 1.05f;
+            return true;
+        }
         const bool hit = railMode ?
             HitShotSphere(shot, world.x, world.y, world.z, 1.05f) :
             HitShotCircle(shot, FromWorldX(world.x), FromWorldY(world.y), 1.05f / WorldXScale);

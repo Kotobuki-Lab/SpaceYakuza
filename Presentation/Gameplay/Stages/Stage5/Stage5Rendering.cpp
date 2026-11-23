@@ -2676,26 +2676,19 @@ void SideScrollingShooter::Stage5Module::DrawStage5Hud(const SideScrollingShoote
         shooter.m_stage5.phase == Stage5Phase::CloudSea ||
         shooter.m_stage5.phase == Stage5Phase::TayamaDragonCollapse ||
         shooter.m_stage5.phase == Stage5Phase::EndingReady) return;
-    constexpr float Back[] = {0.08f, 0.05f, 0.12f, 0.90f};
     constexpr float Fill[] = {0.96f, 0.14f, 0.24f, 1.0f};
     constexpr float Accent[] = {0.16f, 0.82f, 1.0f, 1.0f};
     constexpr float Divider[] = {1.0f, 0.82f, 0.30f, 1.0f};
-    constexpr float BarWidth = 0.62f;
+    constexpr float BarWidth = BossHudBarHalfWidth;
 
     if (shooter.m_stage5.phase == Stage5Phase::EastsourceBattle) {
         const int maxHp = shooter.m_enemies[0].maxHp > 0 ? shooter.m_enemies[0].maxHp : EastsourceMaxHp;
         const float hpRate = Math::Clamp01(shooter.m_displayBossHp / static_cast<float>(maxHp));
-        shooter.DrawShape(renderer, 0.0f, 0.76f, BarWidth, 0.025f, Back);
-        shooter.DrawShape(renderer, BarWidth * (1.0f - hpRate), 0.76f,
-            BarWidth * hpRate, 0.018f, Fill);
-        shooter.DrawBossPhaseDividers(
-            renderer, 0.755f, BarWidth, maxHp, Divider);
-        renderer.DrawText("EASTSOURCE", TextAlign::Center, 0.017f,
-            {1.0f, 0.42f, 0.55f, 1.0f}, {0.0f, 0.86f});
         constexpr const char* Labels[] = {"PRECISION", "CROSSFIRE", "PURSUIT", "LAST CONTRACT"};
         const int phase = shooter.m_enemies[0].active ? shooter.m_enemies[0].bossPhase : 0;
-        renderer.DrawText(Labels[(std::clamp)(phase, 0, 3)], {-BarWidth, 0.81f}, 0.012f,
-            {1.0f, 0.82f, 0.30f, 1.0f});
+        shooter.DrawBossHudPanel(renderer, "EASTSOURCE", {1.0f, 0.42f, 0.55f, 1.0f},
+            Labels[(std::clamp)(phase, 0, 3)], hpRate, Fill);
+        shooter.DrawBossPhaseDividers(renderer, BossHudBarY, BarWidth, maxHp, Divider);
         return;
     }
     if (shooter.m_stage5.phase == Stage5Phase::EastsourceIntro) {
@@ -2732,24 +2725,21 @@ void SideScrollingShooter::Stage5Module::DrawStage5Hud(const SideScrollingShoote
     // TAYAMA戦は第一形態全体で共有する本体HPを表示する
     const int maxHp = shooter.m_stage5.tayamaMaxHp;
     const float hpRate = maxHp > 0 ? Math::Clamp01(shooter.m_displayBossHp / static_cast<float>(maxHp)) : 0.0f;
-    shooter.DrawShape(renderer, 0.0f, 0.74f, BarWidth, 0.025f, Back);
-    shooter.DrawShape(renderer, BarWidth * (1.0f - hpRate), 0.74f,
-        BarWidth * hpRate, 0.018f, Accent);
-    renderer.DrawText("TAYAMA", TextAlign::Center, 0.022f,
-        {0.20f, 0.88f, 1.0f, 1.0f}, {0.0f, 0.86f});
+    const bool firstForm = ShooterStages::Stage5::IsTayamaBattlePhase(shooter.m_stage5.phase);
+    constexpr const char* StageLabels[] = {"FIRE CONTROL", "CLOSE COMBAT", "CORE EXPOSED"};
+    const char* stageLabel = firstForm ? StageLabels[static_cast<int>(shooter.m_stage5.phase) -
+        static_cast<int>(Stage5Phase::TayamaFireControl)] : nullptr;
+    shooter.DrawBossHudPanel(renderer, "TAYAMA", {0.20f, 0.88f, 1.0f, 1.0f},
+        stageLabel, hpRate, Accent);
     if (shooter.m_stage5.phase == Stage5Phase::TayamaDragonBattle) {
         renderer.DrawText("ALL BODY SECTIONS VULNERABLE", TextAlign::Center, 0.010f,
             {0.72f, 0.86f, 0.92f, 1.0f}, {0.0f, 0.79f});
     }
 
-    // 第一形態はHPバーの区切りと段階名を表示し、移行中は段階名を大きく出す
-    if (!ShooterStages::Stage5::IsTayamaBattlePhase(shooter.m_stage5.phase)) return;
-    shooter.DrawShape(renderer, -BarWidth / 3.0f, 0.735f, 0.008f, 0.035f, Divider);
-    shooter.DrawShape(renderer, BarWidth / 3.0f, 0.735f, 0.008f, 0.035f, Divider);
-    constexpr const char* StageLabels[] = {"FIRE CONTROL", "CLOSE COMBAT", "CORE EXPOSED"};
-    const char* stageLabel = StageLabels[static_cast<int>(shooter.m_stage5.phase) -
-        static_cast<int>(Stage5Phase::TayamaFireControl)];
-    renderer.DrawText(stageLabel, TextAlign::Center, 0.012f, {1.0f, 0.82f, 0.30f, 1.0f}, {0.0f, 0.79f});
+    // 第一形態はHPバーの区切りを表示し、移行中は段階名を大きく出す
+    if (!firstForm) return;
+    shooter.DrawShape(renderer, -BarWidth / 3.0f, BossHudBarY, 0.004f, 0.016f, Divider);
+    shooter.DrawShape(renderer, BarWidth / 3.0f, BossHudBarY, 0.004f, 0.016f, Divider);
     if (ShooterStages::Stage5::IsTayamaStageShift(shooter.m_stage5.phase,
         shooter.m_stage5.phaseTimer, shooter.m_stage5.tayamaStageShifted)) {
         renderer.DrawText(stageLabel, TextAlign::Center, 0.036f, {1.0f, 0.24f, 0.16f, 1.0f}, {0.0f, 0.12f});

@@ -680,10 +680,12 @@ bool SideScrollingShooter::Stage5Module::CanReplacePlayerShot(bool enemy) {
  * @param shot 判定する自機弾
  * @param boss EASTSOURCE本体
  * @param part 命中部位の格納先
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return EASTSOURCEの専用部位へ命中した場合true、命中しない場合false
  */
 bool SideScrollingShooter::Stage5Module::TryHitBossPart(
-    const SideScrollingShooter& shooter, const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition) {
+    const SideScrollingShooter& shooter, const Shot& shot, const Enemy& boss, BossPart& part,
+    Vector3* aimPosition, float* aimRadius) {
     constexpr EastsourcePartGroup Groups[] = {
         EastsourcePartGroup::Nose,
         EastsourcePartGroup::LeftWing,
@@ -691,7 +693,10 @@ bool SideScrollingShooter::Stage5Module::TryHitBossPart(
         EastsourcePartGroup::LeftEngine,
         EastsourcePartGroup::RightEngine
     };
-    const Stage5ModelTransform transform = EastsourceTransform(shooter, boss);
+    // 2D描画はボスを側面平面の直後へ置くため、部位も描画と同じ奥行きで判定する
+    Enemy drawn = boss;
+    if (!shooter.IsRailGameplayActive()) drawn.z = SidePlaneZ + 2.2f;
+    const Stage5ModelTransform transform = EastsourceTransform(shooter, drawn);
     const EastsourceModelState state = EastsourceState(boss);
 
     // 部位中心の空洞へ誘導せず、実在する最初の描画部品の中心を照準にする
@@ -703,6 +708,8 @@ bool SideScrollingShooter::Stage5Module::TryHitBossPart(
                 if (group != Groups[index] || hit) return;
                 if (aimPosition) {
                     *aimPosition = shooter.ShotModelProjection(shot).TransformPoint(world.TransformPoint({}));
+                    // 照準に使う描画部品の外接球半径を部位の大きさとする
+                    if (aimRadius) *aimRadius = (world.TransformPoint({0.5f, 0.5f, 0.5f}) - world.TransformPoint({})).Length();
                     hit = true;
                 } else {
                     hit = shooter.HitShotModelPrimitive(shot, shape, world);
@@ -3500,10 +3507,12 @@ void SideScrollingShooter::Stage5Module::PlayCue(SideScrollingShooter& shooter, 
  * @param shooter 更新対象
  * @param index 弱点または龍の節番号
  * @param position ワールド中心の出力先
+ * @param visibleFrom 非nullなら、この視点から機体に遮られる弱点を除外する、龍の節では判定しない
+ * @param radius 非nullなら弱点の境界半径を出力する、龍の節では変更しない
  * @return 攻撃可能な標的がある場合true
  */
 bool SideScrollingShooter::Stage5Module::GetHomingTarget(
-    const SideScrollingShooter& shooter, int index, Vector3& position) {
+    const SideScrollingShooter& shooter, int index, Vector3& position, const Vector3* visibleFrom, float* radius) {
     // 龍は本体基準点ではなく実際に移動している各節を狙う
     if (shooter.m_stage5.phase == Stage5Phase::TayamaDragonBattle) {
         if (index < 0 || index >= ShooterStages::Stage5::TayamaDragonSegmentCount) return false;
@@ -3534,5 +3543,16 @@ bool SideScrollingShooter::Stage5Module::GetHomingTarget(
         static_cast<std::size_t>(Groups[static_cast<std::size_t>(weakpoint.type)])];
     if (!bounds.valid) return false;
     position = bounds.center;
-    return true;
+    if (radius) *radius = bounds.radius;
+    if (!visibleFrom) return true;
+
+    // 弱点自身のグループ以外の部品が視線を遮るか調べる
+    const TayamaPartGroup own = Groups[static_cast<std::size_t>(weakpoint.type)];
+    bool occluded = false;
+    TayamaModelView::VisitParts(TayamaTransform(shooter), shooter.m_stage5.tayamaTransformation,
+        TayamaState(shooter), [&](PrimitiveShape shape, const Matrix4x4& world, const ColorF&, TayamaPartGroup group) {
+            occluded = occluded || (group != own &&
+                BlocksSight(shape, world, *visibleFrom, position, 0.0f));
+        });
+    return !occluded;
 }

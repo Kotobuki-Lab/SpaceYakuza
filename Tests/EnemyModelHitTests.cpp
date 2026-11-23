@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <d3dcompiler.h>
@@ -85,6 +86,17 @@ struct EnemyModelHitTests {
         boss.bossPartHp[Game::BossNose] = 0;
         g.HitEnemyModel(edge, boss);
         assert(g.m_enemyModelCollision[0].primitives.size() < completeCount);
+
+        // 3Dでは右上入力で右ロール・機首上げになり、2Dでは水平へ戻る
+        g.Reset();
+        g.m_viewMode = g.m_nextViewMode = Game::ViewMode::Rail3D;
+        g.m_viewTransitionTimer = 0;
+        g.Player().m_moveRight = g.Player().m_moveUp = true;
+        for (int i = 0; i < 60; ++i) g.TickPlayer();
+        assert(g.Player().m_bankRoll < -0.5f && g.Player().m_bankPitch < -0.25f);
+        g.m_viewMode = g.m_nextViewMode = Game::ViewMode::Side2D;
+        for (int i = 0; i < 60; ++i) g.TickPlayer();
+        assert(std::abs(g.Player().m_bankRoll) < 0.01f && std::abs(g.Player().m_bankPitch) < 0.01f);
     }
 };
 

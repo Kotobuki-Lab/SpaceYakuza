@@ -702,11 +702,12 @@ bool SideScrollingShooter::Stage2Module::TryHitBossBody(
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::Stage2Module::TryHitBossPart(
     const SideScrollingShooter& shooter, const Shot& shot,
-    const Enemy& boss, BossPart& part, Vector3* aimPosition) {
+    const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) {
     constexpr float ModelScale = 1.92f;
     constexpr Vector3 PartPosition[] = {
         {-2.30f, 2.08f, 0.0f}, {-0.55f, 2.60f, -0.92f},
@@ -750,7 +751,11 @@ bool SideScrollingShooter::Stage2Module::TryHitBossPart(
                 (-local.x * sine + local.z * cosine) * ModelScale
         };
         // 追尾照準も命中判定と同じ変形済み部位中心を使用する
-        if (aimPosition) { *aimPosition = world; return true; }
+        if (aimPosition) {
+            *aimPosition = world;
+            if (aimRadius) *aimRadius = PartRadius[i];
+            return true;
+        }
         const bool hit = railMode ?
             HitShotSphere(shot, world.x, world.y, world.z, PartRadius[i]) :
             HitShotCircle(shot, FromWorldX(world.x), FromWorldY(world.y), PartRadius[i] / WorldXScale);
@@ -776,7 +781,11 @@ bool SideScrollingShooter::Stage2Module::TryHitBossPart(
                 (-localX * sine + localZ * cosine) * ModelScale
         };
         // 追尾照準も命中判定と同じ変形済み部位中心を使用する
-        if (aimPosition) { *aimPosition = world; return true; }
+        if (aimPosition) {
+            *aimPosition = world;
+            if (aimRadius) *aimRadius = 0.58f;
+            return true;
+        }
         const bool hit = railMode ?
             HitShotSphere(shot, world.x, world.y, world.z, 0.58f) :
             HitShotCircle(shot, FromWorldX(world.x), FromWorldY(world.y), 0.58f / WorldXScale);
@@ -1014,6 +1023,7 @@ bool SideScrollingShooter::Stage2Module::HandleBossDefeat(
     if (!boss.active) return false;
 
     // 上下船体の沈下、再浮上、衝突、大破まで見届ける専用クリア待機へ移る
+    shooter.UnlockGallery(GalleryEntry::Stage2Boss);
     shooter.SpawnExplosion(boss.x, boss.y, boss.z, true);
     SpawnBossDebris(shooter, boss);
     boss.active = false;

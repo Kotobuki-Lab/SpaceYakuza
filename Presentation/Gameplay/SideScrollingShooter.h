@@ -33,6 +33,7 @@ class SideScrollingShooter {
     friend struct StageSelectTests;
     friend struct EnemyModelHitTests;
     friend struct EnemyScriptTests;
+    friend class TrailerScene;
 public:
     /** @brief 選択したステージの先頭から開始する @param stage 開始するステージ番号、1から5 @return なし */
     void StartFromStage(int stage);
@@ -124,6 +125,8 @@ private:
     /** @brief 現在のプレイヤーに操作を適用する @param input 操作状態 @return なし */
     void ApplyPlayerInput(const CooperativeInput& input);
     bool m_demoMode = false;
+    /** @brief トレーラーがBGMを管理し、ステージ側の曲切替を止める */
+    bool m_externalBgm = false;
     bool m_networkGame = false;
     CooperativeInput m_networkHostInput {};
     /** @brief チュートリアル専用進行を更新する */
@@ -811,18 +814,22 @@ private:
      * @param boss 判定対象のボス
      * @param part 命中した部位の格納先
      * @param aimPosition 非nullなら衝突判定せず指定部位の攻撃可能なワールド中心を取得する
+     * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
      * @return 部位へ命中した場合true、命中しない場合false
      */
-    bool TryHitBossPart(const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr) const;
+    bool TryHitBossPart(const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr,
+        float* aimRadius = nullptr) const;
     /**
      * @brief 共通または移行中のボス部位判定を行う
      * @param shot 判定対象の自機弾
      * @param boss 判定対象のボス
      * @param part 命中した部位の格納先
      * @param aimPosition 非nullなら衝突判定せず指定部位の攻撃可能なワールド中心を取得する
+     * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
      * @return 部位へ命中した場合true、命中しない場合false
      */
-    bool TryHitDefaultBossPart(const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr) const;
+    bool TryHitDefaultBossPart(const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr,
+        float* aimRadius = nullptr) const;
     void PlayShotSound();
     void PlayHitSound();
     /** @brief 敵のエネルギー弾発射音を再生する @return なし */
@@ -961,6 +968,22 @@ private:
      */
     void DrawAttackWarnings3D(Renderer& renderer, const Camera3D& camera, float railWeight) const;
     void DrawBossHud(Renderer& renderer) const;
+    /** @brief 上部HUD中央のボスHPバー半幅 */
+    static constexpr float BossHudBarHalfWidth = 0.37f;
+    /** @brief 上部HUD中央のボスHPバー中心Y座標 */
+    static constexpr float BossHudBarY = 0.868f;
+    /**
+     * @brief 上部HUD中央のステージ表記と進捗航路を覆い、ボス名とHPバーを描画する
+     * @param renderer 描画先レンダラー
+     * @param name ボス名
+     * @param nameColor ボス名の色
+     * @param phaseLabel 右上へ表示する段階名、表示しない場合nullptr
+     * @param hpRate 残りHPの割合
+     * @param fillColor HPバーのRGBA色
+     * @return なし
+     */
+    void DrawBossHudPanel(Renderer& renderer, const char* name, const ColorF& nameColor,
+        const char* phaseLabel, float hpRate, const float fillColor[4]) const;
     /**
      * @brief 実際のHPフェーズ境界へボスHPバーの区切りを描画する
      * @param renderer 描画先レンダラー
@@ -1088,6 +1111,25 @@ private:
     void DrawEnemyModel(Renderer& renderer, const Camera3D& camera, const Enemy& enemy, float yaw = 0.0f) const;
     /** @brief 描画モデルと弾の掃引範囲を判定する @param shot 自機弾 @param enemy 対象の敵 @return 見える機体へ命中した場合true */
     bool HitEnemyModel(const Shot& shot, const Enemy& enemy) const;
+    struct EnemyModelCollisionCache;
+    /**
+     * @brief 敵機の描画部品をワールド行列として記録する
+     * @param enemy 記録する敵機
+     * @param cache 同一フレーム内で共有する記録先
+     * @return 記録済みの部品を使える場合true
+     */
+    bool RecordEnemyModel(const Enemy& enemy, EnemyModelCollisionCache& cache) const;
+    /**
+     * @brief 視点から標的への視線を描画部品が遮るか判定する
+     * @param shape 描画形状
+     * @param world モデルからワールドへの行列
+     * @param eye 視点
+     * @param target 標的の中心
+     * @param margin 標的自身の部品とみなす中心からの距離
+     * @return 遮る場合true
+     */
+    static bool BlocksSight(PrimitiveShape shape, const Matrix4x4& world,
+        const Vector3& eye, const Vector3& target, float margin);
     /** @brief 描画部品へ弾を当てる @param shot 自機弾 @param shape 描画形状 @param world ワールド行列 @return 命中時true */
     bool HitShotModelPrimitive(const Shot& shot, PrimitiveShape shape, const Matrix4x4& world) const;
     /** @brief 描画座標を弾の判定空間へ投影する @param shot 判定する弾 @return 2D輪郭投影または3D単位行列 */
@@ -1211,6 +1253,8 @@ private:
         bool m_moveUp = false;
         bool m_moveDown = false;
         bool m_slowMove = false;
+        float m_bankRoll = 0.0f;
+        float m_bankPitch = 0.0f;
         bool m_fire = false;
         bool m_bombRequested = false;
         bool m_aimSnapped = false;

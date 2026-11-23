@@ -121,6 +121,8 @@ GameSettings SettingsRepository::Sanitize(GameSettings settings) {
     settings.seVolume = SanitizeVolume(settings.seVolume);
     settings.galleryUnlocks = (settings.galleryUnlocks & ValidGalleryUnlocks) | DefaultGalleryUnlocks;
     settings.unlockedStage = (std::clamp)(settings.unlockedStage, 1, 5);
+    // Stage 2撃破時に展示が記録されなかったセーブを進行状況から補完する
+    if (settings.unlockedStage >= 3) settings.galleryUnlocks |= GalleryEntryBit(GalleryEntry::Stage2Boss);
     return settings;
 }
 

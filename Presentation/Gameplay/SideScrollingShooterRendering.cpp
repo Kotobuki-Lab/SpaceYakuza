@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <string_view>
+#include <vector>
 
 #include "../../Engine/Graphics/Renderer.h"
 #if defined(SPACEYAKUZA_EDITION_Online) || defined(SPACEYAKUZA_EDITION_Steam)
@@ -1187,7 +1188,7 @@ void SideScrollingShooter::DrawBossPhaseDividers(Renderer& renderer, float y,
         const int phase = m_stage->BossPhaseForHp(hp, maxHp);
         if (phase == previousPhase) continue;
         DrawShape(renderer, BossPhaseDividerX(halfWidth, hp, maxHp),
-            y, 0.008f, 0.035f, color);
+            y, 0.004f, 0.016f, color);
         previousPhase = phase;
     }
 }
@@ -1345,52 +1346,86 @@ void SideScrollingShooter::DrawBossPartTargets(Renderer& renderer, const Camera3
     const Viewport& viewport = camera.GetViewport();
     if (viewport.width <= 0 || viewport.height <= 0) return;
     const float aspect = static_cast<float>(viewport.height) / viewport.width;
+    const Vector3 eye = camera.Position();
+    std::vector<Vector2> drawn;
 
-    /** @brief 部位中心へ枠と右上のTGT表記を描画する @param position ワールド中心 @return なし */
-    const auto drawTarget = [&](const Vector3& position) {
+    /**
+     * @brief 部位中心へ枠と右上のTGT表記を描画する
+     * @param position ワールド中心
+     * @param radius 部位の判定半径、0以下なら最大の枠にする
+     * @return なし
+     */
+    const auto drawTarget = [&](const Vector3& position, float radius) {
         Vector2 screen;
         Vector2 edge;
+        Vector2 partEdge;
         float depth;
         if (!camera.TryWorldToScreen(position, screen, &depth) || depth < 0.0f || depth > 1.0f ||
             !camera.TryWorldToScreen(position + Vector3 {0.0f, 0.6f, 0.0f}, edge)) return;
         const Vector2 center {(screen.x - viewport.x) / viewport.width * 2.0f - 1.0f,
             1.0f - (screen.y - viewport.y) / viewport.height * 2.0f};
-        // 遠近に合わせて枠を縮め、極端な大きさにはしない
-        const float half = (std::clamp)(std::abs(edge.y - screen.y) / viewport.height * 2.0f, 0.04f, 0.16f);
+        // 2Dで奥の部位が手前の部位と同じ位置へ重なる場合は1つだけを表示する
+        for (const Vector2& other : drawn) {
+            if ((other - center).LengthSquared() < 0.0001f) return;
+        }
+        drawn.push_back(center);
+        // 遠近に合わせた従来の枠を最大とし、画面上の部位の大きさまで縮める
+        const float maxHalf = (std::clamp)(std::abs(edge.y - screen.y) / viewport.height * 2.0f, 0.04f, 0.16f);
+        const float half = radius > 0.0f &&
+            camera.TryWorldToScreen(position + Vector3 {0.0f, radius, 0.0f}, partEdge) ?
+            (std::clamp)(std::abs(partEdge.y - screen.y) / viewport.height * 2.0f, 0.012f, maxHalf) : maxHalf;
         const float w = half * aspect;
         constexpr float T = 0.003f;
-        constexpr ColorF Frame {0.20f, 0.85f, 0.30f, 0.35f};
+        constexpr ColorF Frame {0.20f, 0.85f, 0.30f, 0.55f};
 
-        // 右上の角は文字のために空けた枠を描画する
-        renderer.Draw(Rect {{center.x - w * 0.25f, center.y + half}, {w * 1.5f, T}}, Frame);
-        renderer.Draw(Rect {{center.x, center.y - half}, {w * 2.0f, T}}, Frame);
-        renderer.Draw(Rect {{center.x - w, center.y}, {T * aspect, half * 2.0f}}, Frame);
-        renderer.Draw(Rect {{center.x + w, center.y - half * 0.25f}, {T * aspect, half * 1.5f}}, Frame);
-        renderer.DrawText("TGT", TextAlign::Center, 0.010f, {0.85f, 0.10f, 0.15f, 0.55f},
-            {center.x + w, center.y + half});
+        // Rectのsizeは中心からの半幅。半透明の辺が角で重ならないよう、上下辺は外幅、左右辺は内側の高さだけ描画する
+        const float tx = T * aspect;
+        renderer.Draw(Rect {{center.x, center.y + half}, {w + tx, T}}, Frame);
+        renderer.Draw(Rect {{center.x, center.y - half}, {w + tx, T}}, Frame);
+        renderer.Draw(Rect {{center.x - w, center.y}, {tx, half - T}}, Frame);
+        renderer.Draw(Rect {{center.x + w, center.y}, {tx, half - T}}, Frame);
+
+        // 文字は枠線へ重ねず右上の角の上に置く
+        const float textSize = (std::max)(0.006f, 0.010f * half / maxHalf);
+        renderer.DrawText("TGT", TextAlign::Center, textSize, {0.85f, 0.10f, 0.15f, 0.75f},
+            {center.x + w, center.y + half + T + textSize / aspect});
     };
 
     // 通常ボスは衝突判定と同じ部位中心を使う
     if (m_bossIntroductionPhase == BossIntroductionPhase::None) {
         const Shot shot = MakeNormalPlayerShot(false);
-        for (const auto& enemy : m_enemies) {
+        const bool rail = IsRailGameplayActive();
+        for (std::size_t e = 0; e < m_enemies.size(); ++e) {
+            const auto& enemy = m_enemies[e];
             if (!enemy.active || enemy.hp <= 0 || enemy.type != 2) continue;
+            // 3Dでは衝突判定と共有する描画部品を、視線の遮蔽判定にも使う
+            const auto& model = m_enemyModelCollision[e];
+            const bool hasModel = rail && StageDispatch::ShouldDrawEnemy(*this, enemy) &&
+                RecordEnemyModel(enemy, m_enemyModelCollision[e]);
             for (int i = 0; i < BossPartCount; ++i) {
                 BossPart part = static_cast<BossPart>(i);
                 Vector3 position;
-                if (!TryHitBossPart(shot, enemy, part, &position)) continue;
-                // 2Dの部位判定は自機弾の平面で行うため、枠も同じ奥行きへ置く
-                if (!IsRailGameplayActive()) position.z = SidePlaneZ - 0.4f;
-                drawTarget(position);
+                float radius = 0.0f;
+                if (!TryHitBossPart(shot, enemy, part, &position, &radius)) continue;
+                // Stage3の2D船体は奥の固定平面へ畳むため、枠も描画と同じ奥行きへ置く
+                if (!rail && m_stageNumber != 3) position.z = SidePlaneZ - 0.4f;
+                // 機体の他の部品に隠れてカメラから見えない部位は表示しない
+                if (hasModel && std::any_of(model.primitives.begin(), model.primitives.end(),
+                        [&](const Primitive3D& primitive) {
+                            return BlocksSight(primitive.shape, primitive.wvpMatrix,
+                                eye, position, 0.3f);
+                        })) continue;
+                drawTarget(position, radius);
             }
         }
     }
 
-    // TAYAMAは弱点と龍の各節を対象にする
-    if (m_stageNumber == 5) {
-        for (int i = 0; i < (std::max)(TayamaWeakpointCount, ShooterStages::Stage5::TayamaDragonSegmentCount); ++i) {
+    // TAYAMAは弱点だけを対象にし、龍形態の胴体の節と機体に隠れたものは除外する
+    if (m_stageNumber == 5 && m_stage5.phase != Stage5Phase::TayamaDragonBattle) {
+        for (int i = 0; i < TayamaWeakpointCount; ++i) {
             Vector3 position;
-            if (Stage5Module::GetHomingTarget(*this, i, position)) drawTarget(position);
+            float radius = 0.0f;
+            if (Stage5Module::GetHomingTarget(*this, i, position, &eye, &radius)) drawTarget(position, radius);
         }
     }
 }
@@ -1402,20 +1437,10 @@ void SideScrollingShooter::DrawBossHud(Renderer& renderer) const {
     }
 
     // 2D/3D共通のボスHP表示をカメラリセット後のUI座標へ描画する
-    constexpr float BossBarBack[4] = { 0.20f, 0.08f, 0.22f, 1.0f };
     constexpr float BossBarFill[4] = { 0.95f, 0.15f, 0.45f, 1.0f };
     constexpr float BossBarDivider[4] = { 1.00f, 0.82f, 0.30f, 0.95f };
-    constexpr float BossBarWidth = 0.62f;
     const int bossMaxHp = m_enemies[0].maxHp > 0 ? m_enemies[0].maxHp : m_stage->BossMaxHp();
     const float hpRate = bossMaxHp > 0 ? Math::Clamp01(m_displayBossHp / bossMaxHp) : 0.0f;
-    DrawShape(renderer, 0.0f, 0.76f, BossBarWidth, 0.025f, BossBarBack);
-    DrawShape(renderer, BossBarWidth * (1.0f - hpRate), 0.76f,
-        BossBarWidth * hpRate, 0.018f, BossBarFill);
-    // 実際のフェーズ判定が切り替わるHPへ黄色い区切り線を重ねる
-    DrawBossPhaseDividers(renderer, 0.755f, BossBarWidth, bossMaxHp, BossBarDivider);
-    const BossStory story = StageDispatch::Story(*this);
-    renderer.DrawText(story.bossName, TextAlign::Center, 0.014f,
-        { 1.0f, 0.45f, 0.65f, 1.0f }, { 0.0f, 0.86f });
     const char* phaseLabel = "NORMAL 1";
     for (const auto& enemy : m_enemies) {
         if (!enemy.active || enemy.type != 2) continue;
@@ -1425,8 +1450,31 @@ void SideScrollingShooter::DrawBossHud(Renderer& renderer) const {
         phaseLabel = PhaseLabels[enemy.bossPhase];
         break;
     }
-    renderer.DrawText(phaseLabel, { -BossBarWidth, 0.81f }, 0.012f,
-        { 1.0f, 0.82f, 0.30f, 1.0f });
+    DrawBossHudPanel(renderer, StageDispatch::Story(*this).bossName,
+        { 1.0f, 0.45f, 0.65f, 1.0f }, phaseLabel, hpRate, BossBarFill);
+    // 実際のフェーズ判定が切り替わるHPへ黄色い区切り線を重ねる
+    DrawBossPhaseDividers(renderer, BossHudBarY, BossHudBarHalfWidth, bossMaxHp, BossBarDivider);
+}
+
+void SideScrollingShooter::DrawBossHudPanel(Renderer& renderer, const char* name, const ColorF& nameColor,
+    const char* phaseLabel, float hpRate, const float fillColor[4]) const {
+    // 1P/2P枠の間にあるステージ表記と進捗航路だけを覆い、中段のスコアは残す
+    constexpr ColorF HudBackground {0.008f, 0.014f, 0.025f, 1.0f};
+    renderer.Draw(Rect {{0.0f, 0.968f}, {0.40f, 0.030f}}, HudBackground);
+    renderer.Draw(Rect {{0.0f, 0.870f}, {0.40f, 0.022f}}, HudBackground);
+
+    // 上段は左にボス名、右に段階名を並べる
+    renderer.DrawText(name, {-BossHudBarHalfWidth, 0.968f}, 0.012f, nameColor);
+    if (phaseLabel != nullptr) {
+        renderer.DrawText(phaseLabel, TextAlign::CenterRight, 0.010f,
+            {1.0f, 0.82f, 0.30f, 1.0f}, {BossHudBarHalfWidth - 1.0f, 0.968f}, 0.001f);
+    }
+
+    // 下段の進捗航路の位置へ、右端基準で減るHPバーを描画する
+    constexpr float Back[4] = {0.20f, 0.08f, 0.22f, 1.0f};
+    DrawShape(renderer, 0.0f, BossHudBarY, BossHudBarHalfWidth, 0.012f, Back);
+    DrawShape(renderer, BossHudBarHalfWidth * (1.0f - hpRate), BossHudBarY,
+        BossHudBarHalfWidth * hpRate, 0.008f, fillColor);
 }
 
 /**

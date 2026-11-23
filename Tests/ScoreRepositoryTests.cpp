@@ -61,9 +61,17 @@ void RunScoreRepositoryTests() {
     const GameSettings unlockedSettings = repository.Load();
 
     // ステージの解放は巻き戻らず、旧形式の設定ではSTAGE 1だけを解放する
+    repository.UnlockStage(2);
+    const GameSettings beforeStage2Clear = repository.Load();
     repository.UnlockStage(3);
     repository.UnlockStage(2);
     const GameSettings stageSettings = repository.Load();
+    // 展示ビットが欠けたままStage 3へ到達した既存セーブを再現する
+    {
+        std::ofstream clearedSettings(testRoot / L"SpaceYakuza" / L"settings.dat", std::ios::trunc);
+        clearedSettings << "1\n1\n1\n1\n" << unlockedSettings.galleryUnlocks << "\n1\n1\n3\n";
+    }
+    const GameSettings recoveredSettings = repository.Load();
     {
         std::ofstream legacySettings(testRoot / L"SpaceYakuza" / L"settings.dat", std::ios::trunc);
         legacySettings << "1\n1\n1\n1\n1\n1\n1\n";
@@ -117,6 +125,11 @@ void RunScoreRepositoryTests() {
         unlockedSettings.masterVolume != expectedSettings.masterVolume ||
         (unlockedSettings.galleryUnlocks & GalleryEntryBit(GalleryEntry::LightEnemy)) == 0u) {
         throw std::runtime_error("Gallery unlocks must persist without replacing settings");
+    }
+    const auto clearedUnlocks = unlockedSettings.galleryUnlocks | GalleryEntryBit(GalleryEntry::Stage2Boss);
+    if (beforeStage2Clear.galleryUnlocks != unlockedSettings.galleryUnlocks ||
+        stageSettings.galleryUnlocks != clearedUnlocks || recoveredSettings.galleryUnlocks != clearedUnlocks) {
+        throw std::runtime_error("Stage 2 completion must unlock Lumi for new and existing saves");
     }
     GameSettings outOfRangeStage;
     outOfRangeStage.unlockedStage = 99;

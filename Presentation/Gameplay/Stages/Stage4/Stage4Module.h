@@ -97,10 +97,12 @@ public:
      * @param boss 判定するStage 4ボス
      * @param part 命中部位の格納先
      * @param aimPosition 非nullなら衝突判定せず指定部位の攻撃可能なワールド中心を取得する
+     * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
      * @return 破壊可能砲部位へ命中した場合true、命中していない場合false
      */
     static bool TryHitBossPart(const SideScrollingShooter& shooter,
-        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr);
+        const Shot& shot, const Enemy& boss, BossPart& part, Vector3* aimPosition = nullptr,
+        float* aimRadius = nullptr);
 
     /**
      * @brief 主砲交換中にStage 4ボス本体へ当たった自機弾を遮断する

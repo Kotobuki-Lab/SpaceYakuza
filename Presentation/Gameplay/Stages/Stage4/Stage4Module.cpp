@@ -973,11 +973,12 @@ bool SideScrollingShooter::Stage4Module::DrawBossModel(
  * @param boss 判定するボス
  * @param part 命中部位の出力先、座標取得時は部位番号の入力
  * @param aimPosition 非nullなら衝突判定せず部位のワールド中心を出力する
+ * @param aimRadius 非nullなら座標取得時に部位の判定半径を出力する
  * @return 命中または座標取得に成功した場合true
  */
 bool SideScrollingShooter::Stage4Module::TryHitBossPart(
     const SideScrollingShooter& shooter, const Shot& shot,
-    const Enemy& boss, BossPart& part, Vector3* aimPosition) {
+    const Enemy& boss, BossPart& part, Vector3* aimPosition, float* aimRadius) {
     if (boss.type != 2) return false;
 
     // 主砲交換中は主砲へのダメージを無効化し、副砲だけを破壊可能にする
@@ -985,7 +986,11 @@ bool SideScrollingShooter::Stage4Module::TryHitBossPart(
     if (!IsWeaponSwapActive(shooter) && boss.bossPartHp[mainCannonPart] > 0 && (!aimPosition || part == mainCannonPart)) {
         const Vector3 world = LocalToWorld(shooter, boss, BossPartLocalPosition(mainCannonPart));
         // 追尾照準も命中判定と同じ変形済み部位中心を使用する
-        if (aimPosition) { *aimPosition = world; return true; }
+        if (aimPosition) {
+            *aimPosition = world;
+            if (aimRadius) *aimRadius = Stage4MainCannonHitRadius;
+            return true;
+        }
         const bool hit = shooter.IsRailGameplayActive() ?
             HitShotSphere(shot, world.x, world.y, world.z, Stage4MainCannonHitRadius) :
             HitShotCircle(shot, FromWorldX(world.x), FromWorldY(world.y), Stage4MainCannonHitRadius / WorldXScale);
@@ -1001,7 +1006,11 @@ bool SideScrollingShooter::Stage4Module::TryHitBossPart(
         if (boss.bossPartHp[candidate] <= 0 || (aimPosition && part != candidate)) continue;
         const Vector3 world = LocalToWorld(shooter, boss, BossPartLocalPosition(candidate));
         // 追尾照準も命中判定と同じ変形済み部位中心を使用する
-        if (aimPosition) { *aimPosition = world; return true; }
+        if (aimPosition) {
+            *aimPosition = world;
+            if (aimRadius) *aimRadius = Stage4SecondaryGunHitRadius;
+            return true;
+        }
         const bool hit = shooter.IsRailGameplayActive() ?
             HitShotSphere(shot, world.x, world.y, world.z, Stage4SecondaryGunHitRadius) :
             HitShotCircle(shot, FromWorldX(world.x), FromWorldY(world.y), Stage4SecondaryGunHitRadius / WorldXScale);

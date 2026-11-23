@@ -522,7 +522,7 @@ struct HomingShotTests {
         assert(renderer.CommandCount() == 28);
         assert(std::abs((renderer.Command(20).rect.position.x + renderer.Command(26).rect.position.x) * 0.5f - restingX) < 0.0001f);
     }
-    /** @brief 残存するボス部位ごとに枠4本とTGT表記を描画することを検証する @return なし */
+    /** @brief 見えるボス部位ごとに枠4本とTGT表記を描画し、隠れた部位と重なりを除くことを検証する @return なし */
     static void CheckBossPartTargets() {
         using Game = SideScrollingShooter;
         auto game = std::make_unique<Game>();
@@ -542,14 +542,69 @@ struct HomingShotTests {
         Camera3D camera;
         g.ConfigureRailCamera(camera, g.m_aimViewport);
         Renderer renderer;
+        // 背後のカメラからは主胴体の奥にある左右エンジンが隠れ、機首と両翼だけを表示する
         g.DrawBossPartTargets(renderer, camera);
-        assert(renderer.CommandCount() == 5 * 5);
+        assert(renderer.CommandCount() == 3 * 5);
+        // 小さい機首の枠は大きい翼より小さく、同じ大きさの左右の翼は同じ枠になる
+        assert(renderer.Command(1).rect.size.x < renderer.Command(6).rect.size.x);
+        assert(std::abs(renderer.Command(6).rect.size.x - renderer.Command(11).rect.size.x) < 0.0001f);
+        // 4辺は角ではみ出さず、重ならずに接して□になる(Rectのsizeは半幅)
+        const auto& top = renderer.Command(0).rect;
+        const auto& right = renderer.Command(3).rect;
+        assert(std::abs(top.position.x + top.size.x - (right.position.x + right.size.x)) < 0.0001f);
+        assert(std::abs(right.position.y + right.size.y - (top.position.y - top.size.y)) < 0.0001f);
 
-        // 破壊済み部位とクリア後は表示しない
+        // 破壊済み部位は表示しない
         boss.bossPartHp[Game::BossNose] = 0;
         renderer.BeginFrame();
         g.DrawBossPartTargets(renderer, camera);
-        assert(renderer.CommandCount() == 4 * 5);
+        assert(renderer.CommandCount() == 2 * 5);
+
+        // 2Dでは同じ位置へ重なる左右の翼とエンジンを1つずつだけ表示する
+        g.m_viewMode = g.m_nextViewMode = Game::ViewMode::Side2D;
+        Camera3D sideCamera;
+        g.ConfigureSideCamera(sideCamera, renderer);
+        sideCamera.SetViewport(g.m_aimViewport);
+        boss.x = boss.y = 0.0f;
+        renderer.BeginFrame();
+        g.DrawBossPartTargets(renderer, sideCamera);
+        assert(renderer.CommandCount() == 2 * 5);
+
+        // Stage3の全攻略区画で2Dの枠中心が船体の固定描画平面へ投影した部位中心に一致する
+        g.m_stageNumber = 3;
+        g.m_stage = &Game::Stage3Module::Definition(Easy);
+        boss.bossPartHp.fill(10);
+        for (int section = 0; section < 3; ++section) {
+            boss.phase = static_cast<float>(section);
+            g.ConfigureSideCamera(sideCamera, renderer);
+            sideCamera.SetViewport(g.m_aimViewport);
+            renderer.BeginFrame();
+            g.DrawBossPartTargets(renderer, sideCamera);
+            assert(renderer.CommandCount() == 2 * 5);
+            for (int slot = 0; slot < 2; ++slot) {
+                auto part = static_cast<Game::BossPart>(section * 2 + slot);
+                Vector3 position;
+                assert(g.TryHitBossPart({}, boss, part, &position));
+                // Stage3の船体描画平面は自機平面から奥へ2.2
+                position.z = Game::SidePlaneZ + 2.2f;
+                Vector2 screen;
+                assert(sideCamera.TryWorldToScreen(position, screen));
+                const auto& viewport = sideCamera.GetViewport();
+                const auto& top = renderer.Command(slot * 5).rect;
+                const auto& bottom = renderer.Command(slot * 5 + 1).rect;
+                assert(std::abs(top.position.x - ((screen.x - viewport.x) / viewport.width * 2.0f - 1.0f)) < 0.0001f);
+                assert(std::abs((top.position.y + bottom.position.y) * 0.5f -
+                    (1.0f - (screen.y - viewport.y) / viewport.height * 2.0f)) < 0.0001f);
+            }
+        }
+
+        // TAYAMA龍形態の胴体の各節には表示しない
+        boss.active = false;
+        g.m_stageNumber = 5;
+        g.m_stage5.phase = Game::Stage5Phase::TayamaDragonBattle;
+        renderer.BeginFrame();
+        g.DrawBossPartTargets(renderer, sideCamera);
+        assert(renderer.CommandCount() == 0);
         g.m_clear = true;
         renderer.BeginFrame();
         g.DrawBossPartTargets(renderer, camera);
@@ -956,6 +1011,21 @@ struct HomingShotTests {
                 }
                 assert(count > 0);
             }
+        }
+
+        // 2DのEASTSOURCEは奥行きに関係なく描画平面へ置くため、部位照準もレールZに依存しない
+        {
+            g.m_stageNumber = 5;
+            g.m_viewMode = Game::ViewMode::Side2D;
+            auto& boss = g.m_enemies[0];
+            Vector3 nearAim;
+            Vector3 farAim;
+            auto part = Game::BossNose;
+            boss.z = 30.0f;
+            assert(g.TryHitBossPart({}, boss, part, &nearAim));
+            boss.z = 60.0f;
+            assert(g.TryHitBossPart({}, boss, part, &farAim));
+            assert((nearAim - farAim).LengthSquared() < 0.0001f);
         }
 
         // 近距離でも発射演出を行い、その後は一定速で小さな標的へ収束する
