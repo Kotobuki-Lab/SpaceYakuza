@@ -9,6 +9,13 @@
  */
 class SideScrollingShooter::Stage1EnemySheet : public SideScrollingShooter::Stage {
 public:
+    /**
+     * @brief 難易度別の敵出現シートを指定して初期化する
+     * @param sheet 敵出現シート
+     */
+    explicit Stage1EnemySheet(const SpawnSheet::Sheet& sheet) : Stage(&sheet) {
+    }
+
     static constexpr int BossPhaseHp[] = {800, 600, 400, 200};
 
     int StageIndex() const override { return 1; }

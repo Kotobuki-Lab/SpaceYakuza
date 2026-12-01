@@ -109,6 +109,16 @@ public:
      */
     static void TickBossDefeat(SideScrollingShooter& shooter);
 
+    /**
+     * @brief Stage 1ボスの部位弾幕に、難易度別の追加弾幕を重ねて発射する
+     *
+     * EASYは部位弾幕のみ、NORMALは自機狙いの扇、HARDはさらに回転する全周弾を加える
+     * @param shooter ゲーム本体
+     * @param boss 発射するボス
+     * @return なし
+     */
+    static void FireBossPartBarrage(SideScrollingShooter& shooter, Enemy& boss);
+
 private:
     /**
      * @brief 指定球が接触しているStage 1隕石の番号を取得する

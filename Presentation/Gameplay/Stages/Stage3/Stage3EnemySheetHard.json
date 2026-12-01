@@ -4,177 +4,428 @@
   "chapterLength": 1200,
   "chapters": [
     {
-      "comment": "",
+      "comment": "海鳥の突撃: 止まった瞬間の自機の位置へ突っ込むので、狙われたら横へ逃げる",
       "rules": [
         {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 100,
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 60,
+          "interval": 20,
           "sideX": 2.6,
-          "railX": -0.72,
-          "y": -0.54,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.5,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
         },
         {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 50,
-          "interval": 200,
-          "sideX": 1.1,
-          "railX": 0.0,
-          "y": -0.88,
-          "railZ": 50.0,
-          "randomPosition": false
-        },
-        {
-          "type": "DiveRusherEnemy",
-          "firstFrame": 100,
-          "interval": 200,
-          "sideX": 1.12,
-          "railX": -0.28,
-          "y": 1.5,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "HeavyEnemy",
-          "firstFrame": 100,
-          "interval": 300,
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 60,
+          "interval": 20,
           "sideX": 2.6,
-          "railX": 0.0,
-          "y": 0.0,
-          "railZ": 60.0,
-          "randomPosition": false
-        }
-      ]
-    },
-    {
-      "comment": "",
-      "rules": [
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 100,
-          "sideX": 2.6,
-          "railX": -0.72,
-          "y": -0.54,
-          "railZ": 60.0,
-          "randomPosition": true
-        },
-        {
-          "type": "DiveRusherEnemy",
-          "firstFrame": 100,
-          "interval": 150,
-          "sideX": 1.12,
-          "railX": -0.28,
-          "y": 1.5,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "ArmoredEnemy",
-          "firstFrame": 250,
-          "interval": 200,
-          "sideX": 2.6,
-          "railX": 0.0,
+          "railX": 0.5,
           "y": -0.7,
-          "railZ": 60.0,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 320,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 320,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.7,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "DiveRusherEnemy",
+          "firstFrame": 480,
+          "interval": 0,
+          "sideX": 1.12,
+          "railX": -0.28,
+          "y": 1.5,
+          "railZ": 60,
           "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 640,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5
         },
         {
           "type": "MissileShooterEnemy",
-          "firstFrame": 25,
-          "interval": 350,
-          "sideX": 1.14,
-          "railX": 0.0,
-          "y": -0.92,
-          "railZ": 60.0,
-          "randomPosition": false
-        }
-      ]
-    },
-    {
-      "comment": "",
-      "rules": [
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 100,
-          "sideX": 2.6,
-          "railX": -0.72,
-          "y": -0.54,
-          "railZ": 60.0,
-          "randomPosition": true
-        },
-        {
-          "type": "DiveRusherEnemy",
-          "firstFrame": 100,
-          "interval": 150,
-          "sideX": 1.12,
-          "railX": -0.28,
-          "y": 1.5,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "ArmoredEnemy",
-          "firstFrame": 250,
-          "interval": 200,
-          "sideX": 2.6,
-          "railX": 0.0,
-          "y": -0.7,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "SquareShooterEnemy",
-          "firstFrame": 700,
-          "interval": 1200,
-          "sideX": 2.6,
-          "railX": 0.0,
-          "y": 0.0,
-          "railZ": 54.0,
-          "randomPosition": false
-        },
-        {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 600,
-          "interval": 300,
-          "sideX": 2.6,
-          "railX": 0.0,
-          "y": 0.6,
-          "railZ": 54.0,
-          "randomPosition": false
-        },
-        {
-          "type": "MissileShooterEnemy",
-          "firstFrame": 25,
-          "interval": 300,
+          "firstFrame": 860,
+          "interval": 0,
           "sideX": 1.14,
           "railX": 0.4,
           "y": -0.92,
-          "railZ": 60.0,
+          "railZ": 60,
           "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 950,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 950,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.6,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "漂う回転砲: 上下の2機は逆回り。回転の隙間を追いかけて動く",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 60,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.55,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 200,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.55,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 480,
+          "interval": 18,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 650,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseHard",
+          "firstFrame": 900,
+          "interval": 30,
+          "sideX": 2.6,
+          "railX": 0.3,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        }
+      ]
+    },
+    {
+      "comment": "海からの浮上と突撃: 下から浮かぶ敵と上から突っ込む海鳥に挟まれる",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseHard",
+          "firstFrame": 40,
+          "interval": 25,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 320,
+          "interval": 18,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 320,
+          "interval": 18,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
+        },
+        {
+          "type": "ArmoredEnemy",
+          "firstFrame": 500,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseHard",
+          "firstFrame": 700,
+          "interval": 25,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 920,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 920,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.6,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "中型機「渦潮」: 二重の回転弾、自機狙いの扇、ゆっくり回る密な輪",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "MaelstromHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseHard",
+          "firstFrame": 520,
+          "interval": 30,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 840,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 840,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.7,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "総仕上げ: 交互に逆回りする3機の回転砲の中を、海鳥と浮上する敵が抜けてくる",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 420,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 420,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.7,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseHard",
+          "firstFrame": 700,
+          "interval": 25,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
         },
         {
           "type": "MissileShooterEnemy",
-          "firstFrame": 25,
-          "interval": 300,
+          "firstFrame": 900,
+          "interval": 0,
           "sideX": 1.14,
           "railX": -0.4,
           "y": -0.92,
-          "railZ": 60.0,
+          "railZ": 60,
           "randomPosition": false
         },
         {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 100,
-          "interval": 300,
-          "sideX": 1.1,
-          "railX": 0.0,
-          "y": -0.88,
-          "railZ": 50.0,
-          "randomPosition": false
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 980,
+          "interval": 18,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullHard",
+          "firstFrame": 980,
+          "interval": 18,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
         }
       ]
     }

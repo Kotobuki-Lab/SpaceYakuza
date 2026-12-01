@@ -443,8 +443,8 @@ void SideScrollingShooter::StartDebugCheckpoint(
 
     // 指定範囲をゲーム内の進行範囲へ収める
     m_stageNumber = (std::clamp)(stageNumber, 1, 5);
-    m_chapterNumber = (std::clamp)(chapterNumber, 1, 3);
     m_stage = &StageForNumber(m_stageNumber, m_difficulty);
+    m_chapterNumber = (std::clamp)(chapterNumber, 1, m_stage->ChapterCount());
     m_chapterRetryCounts = {};
     m_chapterResult = {};
     m_chapterStartPower = Player().m_power;
@@ -452,7 +452,7 @@ void SideScrollingShooter::StartDebugCheckpoint(
     m_chapterStartKills = m_kills;
     m_chapterResultTimer = 0;
     m_missionStartTimer = bossBattle ? 0 : MissionBannerDisplayFrames;
-    m_frame = bossBattle ? m_stage->ChapterEndFrame(3) : m_stage->ChapterEndFrame(m_chapterNumber - 1);
+    m_frame = bossBattle ? m_stage->ChapterEndFrame(m_stage->ChapterCount()) : m_stage->ChapterEndFrame(m_chapterNumber - 1);
     m_scroll = static_cast<float>(m_frame) * 0.008f;
     m_spawnCooldown = 35;
     Player().m_shotCooldown = 0;
@@ -484,7 +484,7 @@ void SideScrollingShooter::StartDebugCheckpoint(
     StageDispatch::ResetScriptState(*this);
 
     if (bossBattle) {
-        m_chapterNumber = 3;
+        m_chapterNumber = m_stage->ChapterCount();
         if (!StageDispatch::StartDebugBoss(*this)) {
             StartBossBattle(playBossWarningSound);
         }
@@ -730,7 +730,7 @@ void SideScrollingShooter::Tick() {
             if (!m_stage->TrySelectEnemySpawn(m_frame, spawnIndex, spawn, m_chapterNumber)) {
                 break;
             }
-            SpawnEnemy(spawn.enemyType, spawn.sideX, spawn.railX, spawn.y, spawn.railZ, spawn.scriptId);
+            SpawnEnemy(spawn.enemyType, spawn.sideX, spawn.railX, spawn.y, spawn.railZ, spawn.scriptId, spawn.mirror);
         }
     }
 
@@ -775,7 +775,7 @@ void SideScrollingShooter::TickChapterResult() {
     for (auto& shot : m_shots) {
         if (shot.enemy) shot.active = false;
     }
-    if (m_chapterNumber == 3) {
+    if (m_chapterNumber >= m_stage->ChapterCount()) {
         if (StageDispatch::HandleChapterResult(*this)) return;
         m_bossBattlePending = true;
         return;

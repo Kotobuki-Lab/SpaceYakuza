@@ -134,25 +134,8 @@ private:
     void DrawTutorialHud(Renderer& renderer) const;
     class Stage;
     class Stage1EnemySheet;
-    class Stage1EnemySheetEasy;
-    class Stage1EnemySheetNormal;
-    class Stage1EnemySheetHard;
     class Stage2EnemySheet;
-    class Stage2EnemySheetEasy;
-    class Stage2EnemySheetNormal;
-    class Stage2EnemySheetHard;
-    class Stage3EnemySheet;
-    class Stage3EnemySheetEasy;
-    class Stage3EnemySheetNormal;
-    class Stage3EnemySheetHard;
     class Stage4EnemySheet;
-    class Stage4EnemySheetEasy;
-    class Stage4EnemySheetNormal;
-    class Stage4EnemySheetHard;
-    class Stage5EnemySheet;
-    class Stage5EnemySheetEasy;
-    class Stage5EnemySheetNormal;
-    class Stage5EnemySheetHard;
     class EnemyBehavior;
     class BasicEnemyBehavior;
     class HeavyEnemyBehavior;
@@ -325,6 +308,10 @@ private:
         float scriptVX = 0.0f;
         float scriptVY = 0.0f;
         float scriptBaseY = 0.0f;
+        // FireRingの1発目に加える回転角（度）
+        float scriptAngle = 0.0f;
+        // 行動スクリプトの上下を反転するか
+        bool scriptMirror = false;
         const EnemyBehavior* behavior = nullptr;
         bool active = false;
     };
@@ -441,6 +428,10 @@ private:
     static constexpr int DebrisLifetimeFrames = 36;
     static constexpr float MaxPower = 4.0f;
     static constexpr int ChapterLengthFrames = 500;
+    // 難易度別シートが持てるチャプター数の上限
+    static constexpr int MaxChapterCount = 5;
+    // ボス名を描く高さ（上部HUDの航路表示より下、HPバーの直上）
+    static constexpr float BossNameY = 0.812f;
     static constexpr int ChapterResultCountUpFrames = 120;
     static constexpr int ChapterResultDisplayFrames = 180;
     static constexpr int RestartDisplayFrames = 180;
@@ -661,7 +652,7 @@ private:
     void ApplyDifficultyToBossHp(Enemy& boss) const;
     /** @brief Stage 5専用弱点HPへ難易度倍率を適用する */
     void ApplyDifficultyToStage5WeakpointHp();
-    void SpawnEnemy(int enemyType, float sideX, float railX, float y, float railZ, int scriptId = 0);
+    void SpawnEnemy(int enemyType, float sideX, float railX, float y, float railZ, int scriptId = 0, bool mirror = false);
     /**
      * @brief 未解放の展示だけを永続データへ追加する
      * @param entry 解放する展示
@@ -1282,7 +1273,7 @@ private:
     int m_bossIntroductionTimer = 0;
     int m_stageNumber = 1;
     int m_chapterNumber = 1;
-    std::array<int, 3> m_chapterRetryCounts {};
+    std::array<int, MaxChapterCount> m_chapterRetryCounts {};
     ChapterResult m_chapterResult {};
     float m_chapterStartPower = 0.0f;
     int m_chapterStartScore = 0;

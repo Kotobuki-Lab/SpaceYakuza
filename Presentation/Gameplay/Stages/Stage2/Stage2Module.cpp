@@ -109,9 +109,9 @@ public:
 
 const SideScrollingShooter::Stage& SideScrollingShooter::Stage2Module::Definition(
     DifficultyType difficulty) {
-    static const Stage2EnemySheetEasy easyStage;
-    static const Stage2EnemySheetNormal normalStage;
-    static const Stage2EnemySheetHard hardStage;
+    static const Stage2EnemySheet easyStage(SpawnSheet::Stage2Easy);
+    static const Stage2EnemySheet normalStage(SpawnSheet::Stage2Normal);
+    static const Stage2EnemySheet hardStage(SpawnSheet::Stage2Hard);
     switch (difficulty) {
     case Hard: return hardStage;
     case Normal: return normalStage;

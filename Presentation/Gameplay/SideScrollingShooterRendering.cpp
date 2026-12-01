@@ -570,7 +570,9 @@ void SideScrollingShooter::DrawEnemyModel(Renderer& renderer, const Camera3D& ca
         return;
     }
 
-    const float scale = enemy.behavior != nullptr ? enemy.behavior->RenderScale() : 1.0f;
+    // 行動スクリプト敵はHPの段階で大きさを変え、倒しやすさを見分けられるようにする
+    const float scale = (enemy.behavior != nullptr ? enemy.behavior->RenderScale() : 1.0f) *
+        (enemy.type == Stage::ScriptedEnemy ? ScriptedEnemyBehavior::SizeFor(enemy) : 1.0f);
     if (m_stageNumber >= 1 && m_stageNumber <= 4) {
         const Matrix4x4 viewProjection = camera.ProjectionMatrix() * camera.ViewMatrix();
         auto drawPart = [&](PrimitiveShape shape, const Matrix4x4& world, const ColorF& color) {
@@ -1361,13 +1363,14 @@ void SideScrollingShooter::DrawBossPartTargets(Renderer& renderer, const Camera3
         constexpr float T = 0.003f;
         constexpr ColorF Frame {0.20f, 0.85f, 0.30f, 0.35f};
 
-        // 右上の角は文字のために空けた枠を描画する
-        renderer.Draw(Rect {{center.x - w * 0.25f, center.y + half}, {w * 1.5f, T}}, Frame);
-        renderer.Draw(Rect {{center.x, center.y - half}, {w * 2.0f, T}}, Frame);
-        renderer.Draw(Rect {{center.x - w, center.y}, {T * aspect, half * 2.0f}}, Frame);
-        renderer.Draw(Rect {{center.x + w, center.y - half * 0.25f}, {T * aspect, half * 1.5f}}, Frame);
+        // Rectは中心と半分の大きさで指定するため、辺の長さは半分を渡して四隅で閉じた正方形にする
+        renderer.Draw(Rect {{center.x, center.y + half}, {w + T * aspect, T}}, Frame);
+        renderer.Draw(Rect {{center.x, center.y - half}, {w + T * aspect, T}}, Frame);
+        renderer.Draw(Rect {{center.x - w, center.y}, {T * aspect, half + T}}, Frame);
+        renderer.Draw(Rect {{center.x + w, center.y}, {T * aspect, half + T}}, Frame);
+        // 表記は枠に重ねず、右上の角の外側へ置く
         renderer.DrawText("TGT", TextAlign::Center, 0.010f, {0.85f, 0.10f, 0.15f, 0.55f},
-            {center.x + w, center.y + half});
+            {center.x + w, center.y + half + 0.03f});
     };
 
     // 通常ボスは衝突判定と同じ部位中心を使う
@@ -1413,9 +1416,10 @@ void SideScrollingShooter::DrawBossHud(Renderer& renderer) const {
         BossBarWidth * hpRate, 0.018f, BossBarFill);
     // 実際のフェーズ判定が切り替わるHPへ黄色い区切り線を重ねる
     DrawBossPhaseDividers(renderer, 0.755f, BossBarWidth, bossMaxHp, BossBarDivider);
+    // 名前は上部HUDの航路表示と重ならないよう、HPバー直上の段へ置く
     const BossStory story = StageDispatch::Story(*this);
-    renderer.DrawText(story.bossName, TextAlign::Center, 0.014f,
-        { 1.0f, 0.45f, 0.65f, 1.0f }, { 0.0f, 0.86f });
+    renderer.DrawText(story.bossName, TextAlign::Center, 0.013f,
+        { 1.0f, 0.45f, 0.65f, 1.0f }, { 0.0f, BossNameY });
     const char* phaseLabel = "NORMAL 1";
     for (const auto& enemy : m_enemies) {
         if (!enemy.active || enemy.type != 2) continue;
@@ -1544,7 +1548,8 @@ void SideScrollingShooter::SpawnEnemyDebris(const Enemy& enemy, int bossPart) {
     };
 
     if (enemy.type != 2) {
-        const float scale = enemy.behavior != nullptr ? enemy.behavior->RenderScale() : 1.0f;
+        const float scale = (enemy.behavior != nullptr ? enemy.behavior->RenderScale() : 1.0f) *
+            (enemy.type == Stage::ScriptedEnemy ? ScriptedEnemyBehavior::SizeFor(enemy) : 1.0f);
         AddPiece(1, 0.0f, 0.0f, 0.0f, 0.65f, 0.42f, 1.0f, EnemyColor, scale);
         AddPiece(3, 0.0f, 0.0f, -0.68f, 0.45f, 0.45f, 0.68f, EnemyAccent, scale);
         AddPiece(4, -0.75f, 0.0f, 0.0f, 0.9f, 0.10f, 0.5f, EnemyAccent, scale);

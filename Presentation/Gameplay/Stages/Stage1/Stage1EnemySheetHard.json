@@ -4,107 +4,402 @@
   "chapterLength": 1000,
   "chapters": [
     {
-      "comment": "チャプター1は通常機と直進狙撃機を出現させる",
+      "comment": "妖精の列: 1体ずつ撃つ自機狙い弾を、横に動いてかわす",
       "rules": [
         {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 70,
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 40,
+          "interval": 14,
           "sideX": 2.6,
-          "railX": -0.72,
-          "y": -0.54,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.5,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 200,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 360,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.3,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 380,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.3,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5,
+          "mirror": true
         },
         {
           "type": "StraightShooterEnemy",
-          "firstFrame": 160,
-          "interval": 360,
+          "firstFrame": 560,
+          "interval": 0,
           "sideX": 2.6,
-          "railX": -0.18,
-          "y": 0.86,
-          "railZ": 48.0,
-          "randomPosition": true
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 640,
+          "interval": 10,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 6
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 780,
+          "interval": 10,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 6,
+          "mirror": true
         }
       ]
     },
     {
-      "comment": "チャプター2は通常機、円形弾幕砲台、重装機を出現させる",
+      "comment": "止まって扇: 自機を中心にした奇数弾を、少しずれてかわす",
       "rules": [
         {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 60,
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 40,
+          "interval": 0,
           "sideX": 2.6,
-          "railX": 0.42,
-          "y": -0.12,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.6,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
         },
         {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 80,
-          "interval": 210,
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 70,
+          "interval": 0,
           "sideX": 2.6,
-          "railX": 0.35,
-          "y": -0.32,
-          "railZ": 54.0,
-          "randomPosition": true
+          "railX": 0.6,
+          "y": -0.5,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 100,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 300,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
         },
         {
           "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 200,
+          "firstFrame": 420,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 480,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 640,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 640,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.6,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 760,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        }
+      ]
+    },
+    {
+      "comment": "うねる列と砲台: 列の波と全周弾の隙間を探す",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "WaveHard",
+          "firstFrame": 30,
+          "interval": 22,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.35,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5
+        },
+        {
+          "type": "CircleShooterEnemy",
+          "firstFrame": 200,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.5,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "WaveHard",
+          "firstFrame": 330,
+          "interval": 22,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.35,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 5,
+          "mirror": true
+        },
+        {
+          "type": "CircleShooterEnemy",
+          "firstFrame": 480,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanHard",
+          "firstFrame": 650,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "WaveHard",
+          "firstFrame": 700,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.35,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "WaveHard",
+          "firstFrame": 710,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.35,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "中型機: 回転弾、自機狙いの扇、逆回転の回転弾",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "TurretHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 300,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 450,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 600,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "StraightShooterEnemy",
+          "firstFrame": 800,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.3,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        }
+      ]
+    },
+    {
+      "comment": "上下2機の中型機: 互いに逆回りの回転弾の中を抜ける",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "TwinTurretHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "TwinTurretHard",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.5,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 520,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 700,
+          "interval": 14,
           "sideX": 2.6,
           "railX": 0.7,
-          "y": 0.58,
-          "railZ": 60.0,
-          "randomPosition": true
-        }
-      ]
-    },
-    {
-      "comment": "チャプター3は通常機、直進狙撃機、円形弾幕砲台、重装機を出現させる",
-      "rules": [
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 50,
-          "sideX": 2.6,
-          "railX": 0.42,
-          "y": -0.12,
-          "railZ": 60.0,
-          "randomPosition": true
-        },
-        {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 20,
-          "interval": 140,
-          "sideX": 2.6,
-          "railX": -0.78,
-          "y": 0.86,
-          "railZ": 48.0,
-          "randomPosition": true
-        },
-        {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 100,
-          "interval": 200,
-          "sideX": 2.6,
-          "railX": 0.78,
-          "y": -0.86,
-          "railZ": 36.0,
-          "randomPosition": true
-        },
-        {
-          "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 150,
-          "sideX": 2.6,
-          "railX": 0.22,
-          "y": 0.3,
-          "railZ": 60.0,
-          "randomPosition": true
+          "y": -0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
         }
       ]
     }

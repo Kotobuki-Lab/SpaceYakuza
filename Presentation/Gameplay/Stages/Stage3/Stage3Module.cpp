@@ -617,8 +617,8 @@ struct SideScrollingShooter::Stage3Module::SeaSerpentSegment {
 /** @brief Stage 3の敵出現とボス弾幕を定義する */
 class SideScrollingShooter::Stage3Module::StageDefinitionImpl final : public SideScrollingShooter::Stage {
 public:
-    explicit StageDefinitionImpl(const Stage3EnemySheet& enemySheet)
-        : m_enemySheet(enemySheet) {
+    explicit StageDefinitionImpl(const SpawnSheet::Sheet& sheet)
+        : Stage(&sheet) {
     }
 
     /**
@@ -635,14 +635,6 @@ public:
      */
     int BossMaxHp() const override {
         return BossPhase1StartHp;
-    }
-
-    /**
-     * @brief Stage3の1チャプターの長さを取得する
-     * @return 難易度別シートのチャプターフレーム数
-     */
-    int ChapterFrameLength() const override {
-        return m_enemySheet.ChapterFrameLength();
     }
 
     /**
@@ -735,19 +727,6 @@ public:
     }
 
     /**
-     * @brief Stage 3の経過フレームから通常敵の出現を選択する
-     * @param frame Stage 3開始からの経過フレーム
-     * @param spawnIndex 同一フレーム内で取得する出現候補の番号
-     * @param spawn 選択した出現規則の格納先
-     * @param chapterNumber 現在チャプター番号の格納先
-     * @return 敵を出現させるフレームの場合true、出現させない場合false
-     */
-    bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const override {
-        return m_enemySheet.TrySelectEnemySpawn(frame, spawnIndex, spawn, chapterNumber);
-    }
-
-    /**
      * @brief Stage 3ボスの一斉射撃数を取得する
      * @param railMode レール表示中か
      * @return 発射する弾数
@@ -782,7 +761,6 @@ public:
     }
 
 private:
-    const Stage3EnemySheet& m_enemySheet;
 };
 
 const SideScrollingShooter::Stage& SideScrollingShooter::Stage3Module::Definition(
@@ -812,12 +790,9 @@ const SideScrollingShooter::Stage& SideScrollingShooter::Stage3Module::Definitio
         }
         return true;
     }());
-    static const Stage3EnemySheetEasy easySheet;
-    static const Stage3EnemySheetNormal normalSheet;
-    static const Stage3EnemySheetHard hardSheet;
-    static const StageDefinitionImpl easyDefinition(easySheet);
-    static const StageDefinitionImpl normalDefinition(normalSheet);
-    static const StageDefinitionImpl hardDefinition(hardSheet);
+    static const StageDefinitionImpl easyDefinition(SpawnSheet::Stage3Easy);
+    static const StageDefinitionImpl normalDefinition(SpawnSheet::Stage3Normal);
+    static const StageDefinitionImpl hardDefinition(SpawnSheet::Stage3Hard);
     switch (difficulty) {
     case Hard: return hardDefinition;
     case Normal: return normalDefinition;

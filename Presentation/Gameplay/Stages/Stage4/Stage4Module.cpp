@@ -715,9 +715,9 @@ void SideScrollingShooter::Stage4Module::StartDebugWeaponSwap(
 
 const SideScrollingShooter::Stage& SideScrollingShooter::Stage4Module::Definition(
     DifficultyType difficulty) {
-    static const Stage4EnemySheetEasy easyStage;
-    static const Stage4EnemySheetNormal normalStage;
-    static const Stage4EnemySheetHard hardStage;
+    static const Stage4EnemySheet easyStage(SpawnSheet::Stage4Easy);
+    static const Stage4EnemySheet normalStage(SpawnSheet::Stage4Normal);
+    static const Stage4EnemySheet hardStage(SpawnSheet::Stage4Hard);
     switch (difficulty) {
     case Hard: return hardStage;
     case Normal: return normalStage;

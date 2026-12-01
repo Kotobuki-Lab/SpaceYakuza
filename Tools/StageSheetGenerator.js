@@ -11,7 +11,27 @@
         "CircleShooterEnemy", "SquareShooterEnemy", "DiveRusherEnemy",
         "MissileShooterEnemy", "LinkedLaserEnemy", "WallSecurityDroneEnemy", "ScriptedEnemy"
     ];
+    /** @brief 敵構成種別の名前とStage::EnemyTypeの値の対応 */
+    const EnemyTypeValues = {
+        BasicEnemy: 0, HeavyEnemy: 1, StraightShooterEnemy: 3, ArmoredEnemy: 4, CircleShooterEnemy: 5,
+        SquareShooterEnemy: 6, DiveRusherEnemy: 7, MissileShooterEnemy: 8, LinkedLaserEnemy: 9,
+        WallSecurityDroneEnemy: 10, ScriptedEnemy: 11
+    };
     const Difficulties = ["Easy", "Normal", "Hard"];
+    /** @brief SideScrollingShooter::MaxChapterCount と同じチャプター数の上限 */
+    const MaxChapterCount = 5;
+
+    /**
+     * @brief 出現規則の位置をSpawnSheet::Ruleの固定小数点へ変換する際の倍率と範囲
+     *
+     * C++側は sideX/40、railX/100、y/64、railZ をそのまま使う
+     */
+    const PackedFields = {
+        sideX: { scale: 40, min: -128, max: 127 },
+        railX: { scale: 100, min: -128, max: 127 },
+        y: { scale: 64, min: -128, max: 127 },
+        railZ: { scale: 1, min: 0, max: 255 }
+    };
 
     /**
      * @brief JSONのコマンド名とC++のEnemyScript::Opの対応
@@ -28,6 +48,7 @@
         FireRing: { op: "FireRing", frames: false, args: ["count", "speed", "angle"] },
         FireFan: { op: "FireFan", frames: false, args: ["count", "spread", "speed"] },
         FireAimed: { op: "FireFan", frames: false, args: [1, 0, "speed"] },
+        Turn: { op: "Turn", frames: false, args: ["angle"] },
         Repeat: { op: "Repeat", frames: false, args: ["target", "count"] }
     };
 
@@ -75,11 +96,13 @@
      * @param playerX 自機X（狙う方向に使う）
      * @param playerY 自機Y
      * @param maxFrames 実行する最大フレーム数
+     * @param mirror 上下反転して実行するか
      * @return { path: 各フレーム後の{x, y, pc}, shots: {frame, pc, x, y, vx, vy} }（pcはその時のコマンド番号）
      */
-    function SimulateScript(script, startX, startY, playerX, playerY, maxFrames) {
+    function SimulateScript(script, startX, startY, playerX, playerY, maxFrames, mirror = false) {
         const commands = script.commands.map(CompileCommand);
-        const e = { x: startX, y: startY, pc: 0, age: 0, loop: 0, vx: 0, vy: 0, baseY: 0 };
+        const e = { x: startX, y: startY, pc: 0, age: 0, loop: 0, vx: 0, vy: 0, baseY: 0, angle: 0 };
+        const flip = mirror ? -1 : 1;
         const path = [];
         const shots = [];
         const toRadians = (degrees) => degrees * Math.PI / 180;
@@ -99,11 +122,12 @@
             const aim = command.op === "Aim" || command.op === "FireFan" ?
                 Math.atan2(playerY - e.y, playerX - e.x) * 180 / Math.PI : 0;
             switch (command.op) {
-            case "Move": e.vx = command.a; e.vy = command.b; return false;
-            case "MoveTo": e.vx = (command.a - e.x) / frames; e.vy = (command.b - e.y) / frames; return false;
+            case "Move": e.vx = command.a; e.vy = command.b * flip; return false;
+            case "MoveTo": e.vx = (command.a - e.x) / frames; e.vy = (command.b * flip - e.y) / frames; return false;
             case "Aim": e.vx = Math.cos(toRadians(aim)) * command.a; e.vy = Math.sin(toRadians(aim)) * command.a; return false;
             case "Sine": e.vx = command.a; e.vy = 0; e.baseY = e.y; return false;
-            case "FireRing": fire(Math.trunc(command.a), command.c, 360 / Math.max(1, Math.trunc(command.a)), command.b); break;
+            case "FireRing": fire(Math.trunc(command.a), (command.c + e.angle) * flip, 360 / Math.max(1, Math.trunc(command.a)), command.b); break;
+            case "Turn": e.angle += command.a; break;
             case "FireFan": {
                 const count = Math.trunc(command.a);
                 fire(count, aim - command.b * 0.5, count > 1 ? command.b / (count - 1) : 0, command.c);
@@ -131,11 +155,12 @@
             }
             const current = e.pc < commands.length && e.age > 0 ? commands[e.pc] : null;
             e.x += e.vx;
-            if (current && current.op === "Sine") e.y = e.baseY + Math.sin(e.age * 2 * Math.PI / current.c) * current.b;
+            if (current && current.op === "Sine") e.y = e.baseY + Math.sin(e.age * 2 * Math.PI / current.c) * current.b * flip;
             else e.y += e.vy;
             if (e.pc >= commands.length && e.vx === 0 && e.vy === 0) e.vx = -0.010;
             path.push({ x: e.x, y: e.y, pc: e.pc });
-            if (e.x < -2.6) break;
+            // C++のScriptedEnemyBehavior::ExitYと同じく、上下へ去った敵も消す
+            if (e.x < -2.6 || Math.abs(e.y) > 2.2) break;
         }
         return { path, shots };
     }
@@ -150,6 +175,8 @@
             { op: "Aim", frames: 20, speed: 0.015 },
             { op: "Sine", frames: 60, vx: -0.01, amplitude: 0.25, period: 30 },
             { op: "FireRing", count: 6, speed: 0.01, angle: 15 },
+            { op: "Turn", angle: 20 },
+            { op: "FireRing", count: 3, speed: 0.012, angle: 15 },
             { op: "FireAimed", speed: 0.03 },
             { op: "Move", frames: 0, vx: -0.03, vy: 0.002 }
         ]
@@ -160,8 +187,9 @@
      * @return ヘッダファイルの内容
      */
     function GenerateParity() {
+        // 上下反転も同時に検証するため反転して実行する
         const start = [2.8, -0.3, -0.72, 0.0];
-        const result = SimulateScript(ParityScript, ...start, 1000);
+        const result = SimulateScript(ParityScript, ...start, 1000, true);
         const f = (v) => FloatLiteral(Number(v.toPrecision(7)));
         return `#pragma once
 
@@ -174,6 +202,7 @@ ${ParityScript.commands.map(CommandLine).join("\n")}
     };
     inline constexpr int CommandCount = ${ParityScript.commands.length};
     inline constexpr float StartX = ${f(start[0])}, StartY = ${f(start[1])}, PlayerX = ${f(start[2])}, PlayerY = ${f(start[3])};
+    inline constexpr bool Mirror = true;
     /** @brief 各フレーム実行後の敵座標 { x, y } */
     inline constexpr float Path[][2] = {
 ${result.path.map((p) => `        {${f(p.x)}, ${f(p.y)}},`).join("\n")}
@@ -203,6 +232,9 @@ ${result.shots.map((s) => `        {${f(s.x)}, ${f(s.y)}, ${f(s.vx)}, ${f(s.vy)}
             names.add(script.name);
             if (!Number.isInteger(script.hp) || script.hp < 1) fail(`${script.name}: hpが不正`);
             if (!Number.isInteger(script.score) || script.score < 0) fail(`${script.name}: scoreが不正`);
+            if (script.revenge !== undefined && (!Number.isInteger(script.revenge) || script.revenge < 0 || script.revenge > 16)) {
+                fail(`${script.name}: revengeは0から16の整数`);
+            }
 
             // コマンドごとの値を検証する
             script.commands.forEach((command, i) => {
@@ -248,13 +280,13 @@ ${result.shots.map((s) => `        {${f(s.x)}, ${f(s.y)}, ${f(s.vx)}, ${f(s.vy)}
         // スクリプトごとのコマンド配列を出力する
         scripts.scripts.forEach((script) => {
             if (script.commands.length === 0) {
-                definitions.push(`        {nullptr, 0, ${script.hp}, ${script.score}},`);
+                definitions.push(`        {nullptr, 0, ${script.hp}, ${script.score}, ${script.revenge || 0}},`);
                 return;
             }
             lines.push(`    inline constexpr Command ${script.name}Commands[] = {`);
             lines.push(...script.commands.map(CommandLine));
             lines.push("    };");
-            definitions.push(`        {${script.name}Commands, ${script.commands.length}, ${script.hp}, ${script.score}},`);
+            definitions.push(`        {${script.name}Commands, ${script.commands.length}, ${script.hp}, ${script.score}, ${script.revenge || 0}},`);
         });
 
         return `#pragma once
@@ -285,8 +317,15 @@ ${definitions.join("\n")}
         // シート全体の値を検証する
         if (!Number.isInteger(sheet.stage) || sheet.stage < 1) fail("stageが不正");
         if (!Difficulties.includes(sheet.difficulty)) fail("difficultyが不正");
-        if (!Number.isInteger(sheet.chapterLength) || sheet.chapterLength <= 0) fail("chapterLengthが不正");
+        if (!Number.isInteger(sheet.chapterLength) || sheet.chapterLength <= 0 || sheet.chapterLength > 65535) {
+            fail("chapterLengthは1から65535の整数");
+        }
         if (!Array.isArray(sheet.chapters) || sheet.chapters.length === 0) fail("chaptersが空");
+        if (sheet.chapters.length > MaxChapterCount) fail(`チャプターは${MaxChapterCount}個まで`);
+        // Stage5は第2部への切り替えとトンネル演出がチャプター3を終わりとして作られている
+        if (sheet.stage === 5 && sheet.chapters.length !== 3) fail("Stage5は3チャプター固定");
+        const ruleCount = sheet.chapters.reduce((n, c) => n + c.rules.length, 0);
+        if (ruleCount === 0 || ruleCount > 255) fail("出現規則は全チャプター合計で1から255件");
 
         // 出現規則ごとの値を検証する
         sheet.chapters.forEach((chapter, ci) => {
@@ -297,10 +336,16 @@ ${definitions.join("\n")}
                 if (rule.type === "ScriptedEnemy" && !scriptNames.includes(rule.script)) {
                     fail(`${at}: スクリプト ${rule.script || "(未選択)"} が見つからない`);
                 }
-                if (!Number.isInteger(rule.firstFrame) || rule.firstFrame < 0) fail(`${at}: firstFrameが不正`);
-                if (!Number.isInteger(rule.interval) || rule.interval < 0) fail(`${at}: intervalが不正`);
-                for (const key of ["sideX", "railX", "y", "railZ"]) {
-                    if (!Number.isFinite(rule[key])) fail(`${at}: ${key}が不正`);
+                if (!Number.isInteger(rule.firstFrame) || rule.firstFrame < 0 || rule.firstFrame > 65535) fail(`${at}: firstFrameが不正`);
+                if (!Number.isInteger(rule.interval) || rule.interval < 0 || rule.interval > 65535) fail(`${at}: intervalが不正`);
+                if (rule.count !== undefined && (!Number.isInteger(rule.count) || rule.count < 0 || rule.count > 255)) {
+                    fail(`${at}: countは0から255の整数（0は繰り返し続ける）`);
+                }
+                for (const [key, field] of Object.entries(PackedFields)) {
+                    const packed = Math.round(rule[key] * field.scale);
+                    if (!Number.isFinite(rule[key]) || packed < field.min || packed > field.max) {
+                        fail(`${at}: ${key}は${field.min / field.scale}から${field.max / field.scale}の範囲`);
+                    }
                 }
             });
         });
@@ -314,84 +359,43 @@ ${definitions.join("\n")}
      */
     function GenerateSheet(sheet, scriptNames) {
         ValidateSheet(sheet, scriptNames);
-        const stage = `Stage${sheet.stage}`;
-        const className = `${stage}EnemySheet${sheet.difficulty}`;
+        const name = `Stage${sheet.stage}${sheet.difficulty}`;
         const label = sheet.difficulty.toUpperCase();
         const lines = [];
+        const chapterFirstRule = [0];
 
-        // チャプターごとの出現規則配列を出力する
-        const chapterRefs = [];
+        // チャプター順に出現規則を1つの配列へ並べ、各チャプターの先頭番号を記録する
         sheet.chapters.forEach((chapter, ci) => {
-            if (chapter.comment) lines.push(`        // ${chapter.comment}`);
-            if (chapter.rules.length === 0) {
-                chapterRefs.push("Chapter{}");
-                return;
-            }
-            lines.push(`        static constexpr EnemySpawnRule Chapter${ci + 1}[] = {`);
+            lines.push(`        // チャプター${ci + 1}${chapter.comment ? `: ${chapter.comment}` : ""}`);
             chapter.rules.forEach((r) => {
+                const flags = [r.randomPosition && "RandomPosition", r.mirror && "MirrorY"].filter(Boolean).join(" | ") || "0";
                 const scriptId = r.type === "ScriptedEnemy" ? scriptNames.indexOf(r.script) : 0;
-                lines.push(`            {${r.type}, ${r.randomPosition ? "true" : "false"}, ${scriptId}, ` +
-                    `${r.firstFrame}, ${r.interval}, ${FloatLiteral(r.sideX)}, ${FloatLiteral(r.railX)}, ` +
-                    `${FloatLiteral(r.y)}, ${FloatLiteral(r.railZ)}},${r.type === "ScriptedEnemy" ? ` // ${r.script}` : ""}`);
+                const packed = Object.entries(PackedFields).map(([key, field]) => Math.round(r[key] * field.scale));
+                lines.push(`        {${EnemyTypeValues[r.type]}, ${flags}, ${scriptId}, ${r.count || 0}, ` +
+                    `${r.firstFrame}, ${r.interval}, ${packed.join(", ")}}, // ${r.type === "ScriptedEnemy" ? r.script : r.type}`);
             });
-            lines.push("        };");
-            chapterRefs.push(`MakeChapter(Chapter${ci + 1})`);
+            chapterFirstRule.push(chapterFirstRule[ci] + chapter.rules.length);
         });
-
-        // 位置乱数化を使う規則がある場合だけ乱数処理を出力してFloppy版のコードを増やさない
-        const usesRandom = sheet.chapters.some((c) => c.rules.some((r) => r.randomPosition));
-        const randomBlock = !usesRandom ? "" : `
-        // 位置乱数化を指定した敵はYとレールXをランダムに決める
-        if (selected && spawn.randomPosition) {
-            spawn.y = GameplayRandom::Range(-0.86f, 0.86f);
-            spawn.railX = GameplayRandom::Range(-1.0f, 1.0f);
-        }
-`;
 
         return `#pragma once
 
-// 自動生成ファイル: 直接編集せず ${className}.json を Tools/StageEditor.html で編集すること
+// 自動生成ファイル: 直接編集せず Stage${sheet.stage}EnemySheet${sheet.difficulty}.json を Tools/StageEditor.html で編集すること
 
-#include "../../GameplayRandom.h"
-#include "${stage}EnemySheet.h"
+#include "../Common/StageDefinition.h"
 
 /**
- * @brief ${label}用の${stage}敵出現シートを定義する
+ * @brief ${label}用のStage${sheet.stage}敵出現シート
  *
- * EnemySpawnRuleは { 敵構成種別, 位置乱数化, スクリプト番号, 開始フレーム,
- * 出現間隔, 2D出現X, レール出現X, 出現Y, レール出現Z } の順で指定する
+ * Ruleは { 敵構成種別, フラグ, スクリプト番号, 出現回数, 開始フレーム, 出現間隔,
+ * 2D出現X(1/40), レール出現X(1/100), 出現Y(1/64), レール出現Z } の順で指定する
  */
-class SideScrollingShooter::${className} final : public SideScrollingShooter::${stage}EnemySheet {
-public:
-    static constexpr int ChapterLength = ${sheet.chapterLength};
-
-    /**
-     * @brief 1チャプターの長さを取得する
-     * @return ${label}用チャプターのフレーム数
-     */
-    int ChapterFrameLength() const override {
-        return ChapterLength;
-    }
-
-    /**
-     * @brief 指定フレームで出現させる${label}用の敵を取得する
-     * @param frame 現在のステージフレーム
-     * @param spawnIndex 同一フレーム内で取得する出現候補の番号
-     * @param spawn 出現設定の格納先
-     * @param chapterNumber 現在チャプター番号の格納先
-     * @return 敵を出現させる場合true、出現させない場合false
-     */
-    bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const override {
+namespace SpawnSheet {
+    inline constexpr Rule ${name}Rules[] = {
 ${lines.join("\n")}
-        constexpr Chapter Chapters[] = {
-            ${chapterRefs.join(", ")}
-        };
-        const bool selected = TrySelectByChapters(Chapters, ${sheet.chapters.length}, ChapterFrameLength(),
-            frame, spawnIndex, spawn, chapterNumber);
-${randomBlock}        return selected;
-    }
-};
+    };
+    inline constexpr std::uint8_t ${name}ChapterFirstRule[] = {${chapterFirstRule.join(", ")}};
+    inline constexpr Sheet ${name} {${name}Rules, ${name}ChapterFirstRule, ${sheet.chapterLength}, ${sheet.chapters.length}};
+}
 `;
     }
 

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -7,6 +8,7 @@
 #include "../Presentation/Gameplay/SideScrollingShooter.h"
 #include "../Presentation/Gameplay/Stages/Common/StageDefinition.h"
 #include "../Presentation/Gameplay/Stages/Stage1/Stage1Module.h"
+#include "../Presentation/Gameplay/Stages/Stage1/Stage1EnemySheet.h"
 #include "EnemyScriptParity.h"
 
 /** @brief 敵の行動スクリプトの実行結果を検証する */
@@ -145,6 +147,23 @@ struct EnemyScriptTests {
         assert(Near(enemy.x, 0.5f));
     }
 
+    /** @brief 真上へ去る敵は左端に届かなくても画面外で消えることを検証する @return なし */
+    static void CheckVerticalExit() {
+        using namespace EnemyScript;
+        static constexpr Command Commands[] = {{Move, 0, 0.0f, 0.05f, 0.0f}};
+        const Definition script {Commands, 1, 10, 100};
+        auto game = MakeGame();
+        Game::Enemy enemy;
+        enemy.active = true;
+        enemy.x = 1.0f;
+
+        // 高さ2.2を越えるまでは残り、越えたフレームで消える
+        for (int i = 0; i < 44; ++i) Behavior::Step(*game, enemy, script);
+        assert(enemy.active);
+        for (int i = 0; i < 2; ++i) Behavior::Step(*game, enemy, script);
+        assert(!enemy.active && enemy.x == 1.0f);
+    }
+
     /** @brief 時間を使わない無限ループでも1フレームで処理が戻ることを検証する @return なし */
     static void CheckInstantLoopGuard() {
         using namespace EnemyScript;
@@ -172,6 +191,7 @@ struct EnemyScriptTests {
         Game::Enemy enemy;
         enemy.x = P::StartX;
         enemy.y = P::StartY;
+        enemy.scriptMirror = P::Mirror;
 
         // 毎フレームの座標がJSの結果と一致する（doubleとfloatの差は許容する）
         const auto close = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
@@ -243,6 +263,112 @@ struct EnemyScriptTests {
         assert(spawned->behavior->Score(*spawned) == EnemyScript::Scripts[0].score);
         assert(spawned->shotInterval == 0);
     }
+
+    /** @brief 出現回数で編隊が打ち切られ、チャプター境界と上下反転が反映されることを検証する @return なし */
+    static void CheckSheetCountAndMirror() {
+        static constexpr SpawnSheet::Rule Rules[] = {
+            {Game::Stage::ScriptedEnemy, SpawnSheet::MirrorY, 1, 3, 5, 10, 104, -40, 32, 60},
+            {Game::Stage::BasicEnemy, 0, 0, 0, 0, 0, 40, 0, -64, 50}
+        };
+        static constexpr std::uint8_t FirstRule[] = {0, 1, 2};
+        static constexpr SpawnSheet::Sheet Sheet {Rules, FirstRule, 100, 2};
+        const Game::Stage1EnemySheet stage(Sheet);
+        assert(stage.ChapterCount() == 2 && stage.ChapterFrameLength() == 100);
+
+        // チャプター1の規則は5, 15, 25フレームの3回だけ出る
+        int frames[8] = {};
+        int count = 0;
+        for (int frame = 0; frame < 100; ++frame) {
+            Game::Stage::EnemySpawnRule spawn;
+            int chapter = 0;
+            if (!stage.TrySelectEnemySpawn(frame, 0, spawn, chapter)) continue;
+            assert(chapter == 1 && spawn.mirror && spawn.scriptId == 1);
+            assert(Near(spawn.y, 0.5f) && Near(spawn.railX, -0.4f) && Near(spawn.sideX, 2.6f));
+            frames[count++] = frame;
+        }
+        assert(count == 3 && frames[0] == 5 && frames[1] == 15 && frames[2] == 25);
+
+        // チャプター2の規則は開始時に1回、チャプター外では何も出ない
+        Game::Stage::EnemySpawnRule spawn;
+        int chapter = 0;
+        assert(stage.TrySelectEnemySpawn(100, 0, spawn, chapter) && chapter == 2 && !spawn.mirror);
+        assert(Near(spawn.y, -1.0f) && Near(spawn.railZ, 50.0f));
+        assert(!stage.TrySelectEnemySpawn(200, 0, spawn, chapter));
+    }
+
+    /** @brief 撃ち返し弾がHARDの撃破時だけ出ることを検証する @return なし */
+    static void CheckRevengeOnlyOnHard() {
+        using namespace EnemyScript;
+        // 撃ち返し弾を持つスクリプトを探す
+        int scriptId = 0;
+        while (scriptId < ScriptCount && Scripts[scriptId].revenge <= 0) ++scriptId;
+        assert(scriptId < ScriptCount);
+        for (const DifficultyType difficulty : {Normal, Hard}) {
+            auto game = MakeGame();
+            game->m_difficulty = difficulty;
+            game->SpawnEnemy(Game::Stage::ScriptedEnemy, 2.6f, 0.0f, 0.0f, 60.0f, scriptId);
+            Game::Enemy* enemy = nullptr;
+            for (auto& e : game->m_enemies) if (e.active) enemy = &e;
+            assert(enemy != nullptr);
+            enemy->x = 1.0f;
+            enemy->hp = 1;
+
+            // 敵の位置へ自機弾を置いて撃破させる
+            Game::Shot& shot = game->m_shots[0];
+            shot = {};
+            shot.active = true;
+            shot.x = enemy->x;
+            shot.y = enemy->y;
+            shot.z = enemy->z;
+            shot.damage = 5;
+            game->HitPlayerShotTargets(shot);
+            assert(!enemy->active);
+            assert(CountEnemyShots(*game) == (difficulty == Hard ? Scripts[scriptId].revenge : 0));
+        }
+    }
+
+    /** @brief Stage1ボスの弾幕がEASYは部位弾幕のみ、NORMALは扇、HARDはさらに全周弾を重ねることを検証する @return なし */
+    static void CheckStage1BossBarrageByDifficulty() {
+        int counts[3] = {};
+        const DifficultyType difficulties[] = {Easy, Normal, Hard};
+        for (int i = 0; i < 3; ++i) {
+            auto game = MakeGame();
+            game->m_difficulty = difficulties[i];
+            game->m_stage = &Game::Stage1Module::Definition(difficulties[i]);
+            Game::Enemy& boss = game->m_enemies[0];
+            game->m_stage->ConfigureBoss(boss, false);
+            game->m_stage->ConfigureBossPartHp(boss);
+            boss.active = true;
+            boss.x = 1.8f;
+            boss.z = Game::ToRailZFromSideX(boss.x);
+            boss.bossPhase = Game::BossNormalPhase1;
+            Game::Stage1Module::FireBossPartBarrage(*game, boss);
+            counts[i] = CountEnemyShots(*game);
+        }
+        assert(counts[0] > 0);
+        assert(counts[1] == counts[0] + 5);
+        assert(counts[2] == counts[0] + 7 + 12);
+    }
+
+    /** @brief 倒しやすい雑魚は小さく、中型機は大きく描かれ、接触判定も同じ倍率になることを検証する @return なし */
+    static void CheckSizeTiers() {
+        const Behavior& behavior = static_cast<const Behavior&>(Game::ScriptedEnemyBehaviorInstance());
+        float smallest = 10.0f, largest = 0.0f;
+        for (int id = 0; id < EnemyScript::ScriptCount; ++id) {
+            Game::Enemy enemy;
+            enemy.type = Game::Stage::ScriptedEnemy;
+            enemy.scriptId = id;
+            const float size = Behavior::SizeFor(enemy);
+            const int hp = EnemyScript::Scripts[id].hp;
+            // HPが低い雑魚ほど小さく、中型機ほど大きい
+            if (hp <= 10) assert(size < 1.0f);
+            if (hp > 200) assert(size > 1.3f);
+            assert(Near(behavior.CollisionRadius(enemy), 0.065f * size));
+            smallest = (std::min)(smallest, size);
+            largest = (std::max)(largest, size);
+        }
+        assert(smallest < largest);
+    }
 };
 
 /** @brief 行動スクリプトのチェックを実行する @return 成功時0 */
@@ -252,9 +378,14 @@ int main() {
     EnemyScriptTests::CheckAimedFan();
     EnemyScriptTests::CheckSineAndExit();
     EnemyScriptTests::CheckInstantLoopGuard();
+    EnemyScriptTests::CheckVerticalExit();
     EnemyScriptTests::CheckSpawn();
     EnemyScriptTests::CheckParityWithEditorPreview();
     EnemyScriptTests::CheckRailConversion();
+    EnemyScriptTests::CheckSheetCountAndMirror();
+    EnemyScriptTests::CheckRevengeOnlyOnHard();
+    EnemyScriptTests::CheckStage1BossBarrageByDifficulty();
+    EnemyScriptTests::CheckSizeTiers();
     std::puts("EnemyScriptTests passed");
     return 0;
 }

@@ -4,156 +4,385 @@
   "chapterLength": 1800,
   "chapters": [
     {
-      "comment": "",
+      "comment": "総力戦の始まり: これまでの敵が順に現れ、避け方を次々に切り替える",
       "rules": [
         {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 60,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 60,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SentinelEasy",
+          "firstFrame": 280,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 620,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 620,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 860,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 860,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
           "type": "LinkedLaserEnemy",
-          "firstFrame": 150,
-          "interval": 600,
+          "firstFrame": 1060,
+          "interval": 0,
           "sideX": 1.12,
           "railX": -0.45,
-          "y": 0.0,
-          "railZ": 60.0,
+          "y": 0,
+          "railZ": 60,
           "randomPosition": false
         },
         {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 50,
-          "interval": 900,
-          "sideX": 1.6,
-          "railX": 0.6,
-          "y": 0.6,
-          "railZ": 54.0,
-          "randomPosition": false
-        },
-        {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 50,
-          "interval": 900,
-          "sideX": 1.6,
-          "railX": -0.6,
-          "y": -0.6,
-          "railZ": 54.0,
-          "randomPosition": false
-        },
-        {
-          "type": "SquareShooterEnemy",
-          "firstFrame": 100,
-          "interval": 300,
+          "type": "ScriptedEnemy",
+          "script": "WaveEasy",
+          "firstFrame": 1180,
+          "interval": 20,
           "sideX": 2.6,
-          "railX": 0.0,
-          "y": 0.0,
-          "railZ": 54.0,
+          "railX": -0.4,
+          "y": 0.3,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 1600,
+          "interval": 12,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 1600,
+          "interval": 12,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "嵐の中の重ね撃ち: 速さ違いの列、横向きの壁、海から浮かぶ敵が重なる",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "GunshipEasy",
+          "firstFrame": 60,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.5,
+          "railZ": 60,
           "randomPosition": false
         },
         {
-          "type": "MissileShooterEnemy",
-          "firstFrame": 50,
-          "interval": 300,
+          "type": "ScriptedEnemy",
+          "script": "GunshipEasy",
+          "firstFrame": 60,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.5,
+          "y": -0.5,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 180,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 180,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StraferEasy",
+          "firstFrame": 320,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.95,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StraferEasy",
+          "firstFrame": 500,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.95,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SentinelEasy",
+          "firstFrame": 700,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SeaRiseEasy",
+          "firstFrame": 900,
+          "interval": 25,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -1.4,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "DiveRusherEnemy",
+          "firstFrame": 1250,
+          "interval": 0,
           "sideX": 1.6,
-          "railX": -0.8,
-          "y": -1.6,
-          "railZ": 60.0,
+          "railX": 0,
+          "y": -1,
+          "railZ": 40,
           "randomPosition": false
         },
         {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 1400,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 1400,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.7,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "comment": "TAYAMA浮上: 中型機「番人」の後、逆回りの回転砲と番兵の挟み撃ち",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "WardenEasy",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 760,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 760,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.8,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 1020,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": -0.7,
+          "y": 0.85,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 1020,
+          "interval": 20,
+          "sideX": 2.6,
+          "railX": 0.7,
+          "y": -0.85,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 2,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "SpinnerEasy",
+          "firstFrame": 1240,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.5,
+          "y": 0.55,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 1340,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PincerEasy",
+          "firstFrame": 1340,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
           "type": "MissileShooterEnemy",
-          "firstFrame": 50,
-          "interval": 300,
+          "firstFrame": 1400,
+          "interval": 0,
           "sideX": 1.6,
           "railX": 0.8,
           "y": -1.6,
-          "railZ": 60.0,
-          "randomPosition": false
-        }
-      ]
-    },
-    {
-      "comment": "",
-      "rules": [
-        {
-          "type": "DiveRusherEnemy",
-          "firstFrame": 50,
-          "interval": 150,
-          "sideX": 1.6,
-          "railX": 0.0,
-          "y": 0.0,
-          "railZ": 40.0,
-          "randomPosition": false
-        },
-        {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 25,
-          "interval": 300,
-          "sideX": 1.6,
-          "railX": 1.0,
-          "y": 1.0,
-          "railZ": 40.0,
-          "randomPosition": false
-        },
-        {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 25,
-          "interval": 300,
-          "sideX": 1.6,
-          "railX": -1.0,
-          "y": -1.0,
-          "railZ": 40.0,
-          "randomPosition": false
-        }
-      ]
-    },
-    {
-      "comment": "",
-      "rules": [
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 150,
-          "sideX": 2.6,
-          "railX": 0.42,
-          "y": -0.8,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 150,
-          "sideX": 2.6,
-          "railX": 0.42,
-          "y": 0.8,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 150,
-          "sideX": 1.6,
-          "railX": 0.7,
-          "y": 0.0,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 150,
-          "sideX": 1.6,
-          "railX": -0.7,
-          "y": 1.6,
-          "railZ": 60.0,
-          "randomPosition": false
-        },
-        {
-          "type": "ArmoredEnemy",
-          "firstFrame": 50,
-          "interval": 300,
-          "sideX": 1.6,
-          "railX": 0.0,
-          "y": -1.6,
-          "railZ": 60.0,
+          "railZ": 60,
           "randomPosition": false
         }
       ]

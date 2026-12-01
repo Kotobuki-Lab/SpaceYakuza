@@ -1070,7 +1070,8 @@ namespace EnemyScript {
         Sine = 3,       // frames間、X速度aで進みながら振幅b・周期cフレームで上下する
         FireRing = 4,   // a発を速さbで全周へ撃つ。cは1発目の角度
         FireFan = 5,    // 自機方向を中心に、a発を合計角度bの範囲へ速さcで撃つ
-        Repeat = 6      // コマンド番号aへ戻る。bは戻る回数で、0なら無限
+        Repeat = 6,     // コマンド番号aへ戻る。bは戻る回数で、0なら無限
+        Turn = 7        // 以降のFireRingの1発目の角度をa度回す（回転弾）
     };
 
     /** @brief 1コマンド分のデータ */
@@ -1088,6 +1089,8 @@ namespace EnemyScript {
         int commandCount = 0;
         int hp = 10;
         int score = 100;
+        // HARDで撃破された時に自機へ撃ち返す弾数
+        int revenge = 0;
     };
 }
 
@@ -1132,6 +1135,7 @@ public:
         enemy.scriptLoop = 0;
         enemy.scriptVX = 0.0f;
         enemy.scriptVY = 0.0f;
+        enemy.scriptAngle = 0.0f;
     }
 
     /**
@@ -1146,6 +1150,8 @@ public:
 
     /** @brief 3Dで2Dの横位置1あたりに進む奥行き。2Dの出現X=2.8を奥行き60、消滅X=-2.6を消滅奥行き2へ対応させる */
     static constexpr float RailDepthPerSideX = (EnemyRailFarZ - 2.0f) / (2.8f + 2.6f);
+    /** @brief これより上下へ出た敵を消す高さ（2Dの自機の移動範囲±1.6に機体の大きさを足す） */
+    static constexpr float ExitY = 2.2f;
 
     /**
      * @brief スクリプト上の2D横位置を3Dの奥行きへ変換する
@@ -1167,6 +1173,31 @@ public:
 
     int Score(const Enemy& enemy) const override {
         return ScriptFor(enemy).score;
+    }
+
+    /**
+     * @brief スクリプトのHPから機体の大きさを決める
+     *
+     * 道中の敵はステージごとに同じモデルのため、大きさで倒しやすさを見分けられるようにする
+     * 自機弾は描画したモデルで当たるため、当たり判定も同じ倍率で変わる
+     * @param enemy 対象の敵
+     * @return 描画と当たり判定の倍率（雑魚0.8、中堅1.0、硬い敵1.3、中型機1.6）
+     */
+    static float SizeFor(const Enemy& enemy) {
+        const int hp = ScriptFor(enemy).hp;
+        return hp <= 10 ? 0.8f : hp <= 40 ? 1.0f : hp <= 200 ? 1.3f : 1.6f;
+    }
+
+    float CollisionRadius(const Enemy& enemy) const override {
+        return EnemyBehavior::CollisionRadius(enemy) * SizeFor(enemy);
+    }
+
+    float CollisionRadius3D(const Enemy& enemy) const override {
+        return EnemyBehavior::CollisionRadius3D(enemy) * SizeFor(enemy);
+    }
+
+    float ShotHitRadius3D(const Enemy& enemy) const override {
+        return EnemyBehavior::ShotHitRadius3D(enemy) * SizeFor(enemy);
     }
 
     /**
@@ -1204,7 +1235,7 @@ public:
         enemy.x += enemy.scriptVX;
         if (current != nullptr && current->op == Sine) {
             enemy.y = enemy.scriptBaseY + std::sin(static_cast<float>(enemy.scriptCommandAge) *
-                Math::TwoPi / current->c) * current->b;
+                Math::TwoPi / current->c) * current->b * (enemy.scriptMirror ? -1.0f : 1.0f);
         } else {
             enemy.y += enemy.scriptVY;
         }
@@ -1215,6 +1246,43 @@ public:
         }
         enemy.z = rail ? RailZFromScriptX(enemy.x) : ToRailZFromSideX(enemy.x);
         if (rail) enemy.x = enemy.baseX;
+
+        // 上下へ去った敵は左端の消去に届かず枠を占め続けるため、画面外で消す
+        if (std::abs(enemy.y) > ExitY) enemy.active = false;
+    }
+
+    /**
+     * @brief 撃破された敵から自機へ弾を撃ち返す（HARDのみ）
+     * @param shooter ゲーム本体
+     * @param enemy 撃破された敵
+     * @return なし
+     */
+    static void FireRevenge(SideScrollingShooter& shooter, const Enemy& enemy) {
+        const int count = ScriptFor(enemy).revenge;
+        if (count <= 0) return;
+        FireCommand(shooter, enemy, {EnemyScript::FireFan, 0, static_cast<float>(count),
+            12.0f * static_cast<float>(count - 1), 0.014f});
+    }
+
+    /**
+     * @brief 任意の敵の現在位置から、行動スクリプトの発射コマンドを1回実行する
+     *
+     * ボスの難易度別の追加弾幕など、スクリプト敵以外からも同じ弾幕を撃つために使う
+     * @param shooter ゲーム本体
+     * @param enemy 発射元の敵（3Dではxが横位置、zが奥行き）
+     * @param command 実行するFireRingまたはFireFan
+     * @return なし
+     */
+    static void FireCommand(SideScrollingShooter& shooter, const Enemy& enemy, const EnemyScript::Command& command) {
+        // 3Dでは横位置をbaseXへ移し、奥行きからスクリプト上の横位置を復元する
+        Enemy origin = enemy;
+        origin.scriptAngle = 0.0f;
+        origin.scriptMirror = false;
+        if (shooter.IsRailGameplayActive()) {
+            origin.baseX = enemy.x;
+            origin.x = ScriptXFromRailZ(enemy.z);
+        }
+        Begin(shooter, origin, command);
     }
 
 private:
@@ -1238,6 +1306,8 @@ private:
     static bool Begin(SideScrollingShooter& shooter, Enemy& enemy, const EnemyScript::Command& command) {
         using namespace EnemyScript;
         const float frames = static_cast<float>((std::max)(1, static_cast<int>(command.frames)));
+        // 上下反転した敵はY方向と角度の符号を反転する
+        const float flip = enemy.scriptMirror ? -1.0f : 1.0f;
         // 標的は狙うコマンドと3Dの発射だけで選ぶ（標的の選択順を進めるため不要な呼び出しはしない）
         const bool rail = shooter.IsRailGameplayActive();
         const bool targeted = command.op == Aim || command.op == FireFan || (rail && command.op == FireRing);
@@ -1248,11 +1318,11 @@ private:
         switch (command.op) {
         case Move:
             enemy.scriptVX = command.a;
-            enemy.scriptVY = command.b;
+            enemy.scriptVY = command.b * flip;
             return false;
         case MoveTo:
             enemy.scriptVX = (command.a - enemy.x) / frames;
-            enemy.scriptVY = (command.b - enemy.y) / frames;
+            enemy.scriptVY = (command.b * flip - enemy.y) / frames;
             return false;
         case Aim:
             enemy.scriptVX = std::cos(Math::ToRadians(aim)) * command.a;
@@ -1265,9 +1335,13 @@ private:
             return false;
         case FireRing: {
             const int count = static_cast<int>(command.a);
-            Fire(shooter, enemy, target, count, command.c, 360.0f / static_cast<float>((std::max)(1, count)), command.b);
+            Fire(shooter, enemy, target, count, (command.c + enemy.scriptAngle) * flip,
+                360.0f / static_cast<float>((std::max)(1, count)), command.b);
             break;
         }
+        case Turn:
+            enemy.scriptAngle += command.a;
+            break;
         case FireFan: {
             const int count = static_cast<int>(command.a);
             const float step = count > 1 ? command.b / static_cast<float>(count - 1) : 0.0f;

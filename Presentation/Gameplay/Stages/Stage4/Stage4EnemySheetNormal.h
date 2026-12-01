@@ -2,72 +2,65 @@
 
 // 自動生成ファイル: 直接編集せず Stage4EnemySheetNormal.json を Tools/StageEditor.html で編集すること
 
-#include "../../GameplayRandom.h"
-#include "Stage4EnemySheet.h"
+#include "../Common/StageDefinition.h"
 
 /**
- * @brief NORMAL用のStage4敵出現シートを定義する
+ * @brief NORMAL用のStage4敵出現シート
  *
- * EnemySpawnRuleは { 敵構成種別, 位置乱数化, スクリプト番号, 開始フレーム,
- * 出現間隔, 2D出現X, レール出現X, 出現Y, レール出現Z } の順で指定する
+ * Ruleは { 敵構成種別, フラグ, スクリプト番号, 出現回数, 開始フレーム, 出現間隔,
+ * 2D出現X(1/40), レール出現X(1/100), 出現Y(1/64), レール出現Z } の順で指定する
  */
-class SideScrollingShooter::Stage4EnemySheetNormal final : public SideScrollingShooter::Stage4EnemySheet {
-public:
-    static constexpr int ChapterLength = 1500;
-
-    /**
-     * @brief 1チャプターの長さを取得する
-     * @return NORMAL用チャプターのフレーム数
-     */
-    int ChapterFrameLength() const override {
-        return ChapterLength;
-    }
-
-    /**
-     * @brief 指定フレームで出現させるNORMAL用の敵を取得する
-     * @param frame 現在のステージフレーム
-     * @param spawnIndex 同一フレーム内で取得する出現候補の番号
-     * @param spawn 出現設定の格納先
-     * @param chapterNumber 現在チャプター番号の格納先
-     * @return 敵を出現させる場合true、出現させない場合false
-     */
-    bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const override {
-        static constexpr EnemySpawnRule Chapter1[] = {
-            {LinkedLaserEnemy, false, 0, 10, 400, 1.12f, -0.45f, 0.0f, 60.0f},
-            {BasicEnemy, true, 0, 200, 50, 2.6f, -0.72f, -0.54f, 60.0f},
-            {StraightShooterEnemy, false, 0, 200, 150, 2.6f, 0.0f, 1.2f, 40.0f},
-            {MissileShooterEnemy, false, 0, 200, 300, 1.14f, -0.4f, -0.92f, 60.0f},
-            {MissileShooterEnemy, false, 0, 350, 300, 1.14f, 0.4f, -0.92f, 60.0f},
-        };
-        static constexpr EnemySpawnRule Chapter2[] = {
-            {LinkedLaserEnemy, false, 0, 10, 400, 1.12f, -0.45f, 0.0f, 60.0f},
-            {StraightShooterEnemy, false, 0, 50, 150, 2.6f, 0.0f, 1.1f, 40.0f},
-            {StraightShooterEnemy, false, 0, 50, 150, 2.6f, 0.0f, -1.0f, 40.0f},
-            {SquareShooterEnemy, false, 0, 300, 300, 2.6f, 0.0f, 0.0f, 54.0f},
-        };
-        static constexpr EnemySpawnRule Chapter3[] = {
-            {LinkedLaserEnemy, false, 0, 10, 400, 1.12f, -0.45f, 0.0f, 60.0f},
-            {BasicEnemy, true, 0, 50, 100, 2.6f, -0.72f, -0.54f, 60.0f},
-            {DiveRusherEnemy, false, 0, 50, 75, 1.6f, 0.0f, 1.1f, 40.0f},
-            {StraightShooterEnemy, false, 0, 50, 75, 2.6f, 0.0f, -0.8f, 40.0f},
-            {MissileShooterEnemy, false, 0, 300, 600, 1.14f, -0.8f, -0.92f, 60.0f},
-            {MissileShooterEnemy, false, 0, 300, 600, 1.14f, 0.8f, -0.92f, 60.0f},
-            {CircleShooterEnemy, false, 0, 400, 300, 1.6f, 0.4f, 0.6f, 54.0f},
-            {CircleShooterEnemy, false, 0, 400, 300, 1.6f, 0.0f, 1.2f, 54.0f},
-            {CircleShooterEnemy, false, 0, 400, 300, 1.6f, -0.4f, 0.6f, 54.0f},
-        };
-        constexpr Chapter Chapters[] = {
-            MakeChapter(Chapter1), MakeChapter(Chapter2), MakeChapter(Chapter3)
-        };
-        const bool selected = TrySelectByChapters(Chapters, 3, ChapterFrameLength(),
-            frame, spawnIndex, spawn, chapterNumber);
-
-        // 位置乱数化を指定した敵はYとレールXをランダムに決める
-        if (selected && spawn.randomPosition) {
-            spawn.y = GameplayRandom::Range(-0.86f, 0.86f);
-            spawn.railX = GameplayRandom::Range(-1.0f, 1.0f);
-        }
-        return selected;
-    }
-};
+namespace SpawnSheet {
+    inline constexpr Rule Stage4NormalRules[] = {
+        // チャプター1: 速さ違いの弾の列: 同じ向きに速さの違う弾が並ぶので、列の切れ目を見て横切る
+        {11, 0, 41, 0, 60, 0, 104, -50, 32, 60}, // GunshipNormal
+        {11, MirrorY, 41, 0, 60, 0, 104, 50, -32, 60}, // GunshipNormal
+        {11, 0, 1, 5, 180, 14, 104, -60, 48, 60}, // ArcNormal
+        {11, 0, 41, 0, 320, 0, 104, 0, 0, 60}, // GunshipNormal
+        {11, MirrorY, 1, 5, 440, 14, 104, 60, -48, 60}, // ArcNormal
+        {11, 0, 42, 0, 560, 0, 104, -40, 61, 60}, // StraferNormal
+        {11, MirrorY, 42, 0, 780, 0, 104, 40, -61, 60}, // StraferNormal
+        {9, 0, 0, 0, 950, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 7, 4, 1020, 20, 104, -40, 19, 60}, // WaveNormal
+        {11, 0, 41, 0, 1180, 0, 104, -60, 35, 60}, // GunshipNormal
+        {11, MirrorY, 41, 0, 1180, 0, 104, 60, -35, 60}, // GunshipNormal
+        {11, 0, 17, 2, 1380, 16, 104, -70, 58, 60}, // PincerNormal
+        {11, MirrorY, 17, 2, 1380, 16, 104, 70, -58, 60}, // PincerNormal
+        // チャプター2: レーザーの間で: 上下を塞ぐレーザーの内側で、横向きの弾の壁をくぐる
+        {9, 0, 0, 0, 20, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 42, 0, 150, 0, 104, -30, 61, 60}, // StraferNormal
+        {11, 0, 17, 3, 260, 16, 104, -60, 58, 60}, // PincerNormal
+        {11, MirrorY, 17, 3, 260, 16, 104, 60, -58, 60}, // PincerNormal
+        {11, MirrorY, 42, 0, 380, 0, 104, 30, -61, 60}, // StraferNormal
+        {11, 0, 43, 0, 560, 0, 104, 0, 0, 60}, // BomberNormal
+        {9, 0, 0, 0, 760, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 1, 5, 880, 14, 104, -50, 48, 60}, // ArcNormal
+        {11, 0, 41, 0, 1060, 0, 104, -50, 32, 60}, // GunshipNormal
+        {11, MirrorY, 41, 0, 1060, 0, 104, 50, -32, 60}, // GunshipNormal
+        {11, MirrorY, 7, 5, 1200, 20, 104, 40, -19, 60}, // WaveNormal
+        {3, 0, 0, 0, 1320, 0, 104, 0, 70, 40}, // StraightShooterEnemy
+        // チャプター3: 爆撃機の弾幕: ゆっくり進む爆撃機の重ね撃ちを、機銃ヘリの壁と一緒に避ける
+        {11, 0, 43, 0, 60, 0, 104, -50, 32, 60}, // BomberNormal
+        {11, MirrorY, 43, 0, 260, 0, 104, 50, -32, 60}, // BomberNormal
+        {11, 0, 1, 5, 420, 14, 104, -60, 51, 60}, // ArcNormal
+        {11, 0, 42, 0, 620, 0, 104, -60, 61, 60}, // StraferNormal
+        {11, MirrorY, 42, 0, 620, 0, 104, 60, -61, 60}, // StraferNormal
+        {8, 0, 0, 0, 820, 0, 46, -40, -59, 60}, // MissileShooterEnemy
+        {8, 0, 0, 0, 900, 0, 46, 40, -59, 60}, // MissileShooterEnemy
+        {9, 0, 0, 0, 1050, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 17, 3, 1150, 16, 104, -60, 58, 60}, // PincerNormal
+        {11, MirrorY, 17, 3, 1150, 16, 104, 60, -58, 60}, // PincerNormal
+        {11, 0, 41, 0, 1260, 0, 104, 0, 0, 60}, // GunshipNormal
+        // チャプター4: 中型機「迎撃機」: 速さ違いの三重の回転弾、重ねた扇、ゆっくり回る大きな輪
+        {11, 0, 44, 0, 40, 0, 104, 0, 0, 60}, // InterceptorNormal
+        {11, 0, 1, 4, 450, 16, 104, -60, 51, 60}, // ArcNormal
+        {11, MirrorY, 1, 4, 600, 16, 104, 60, -51, 60}, // ArcNormal
+        {11, 0, 42, 0, 760, 0, 104, -50, 61, 60}, // StraferNormal
+        {11, MirrorY, 42, 0, 960, 0, 104, 50, -61, 60}, // StraferNormal
+        {9, 0, 0, 0, 1150, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 17, 3, 1300, 16, 104, -70, 58, 60}, // PincerNormal
+        {11, MirrorY, 17, 3, 1300, 16, 104, 70, -58, 60}, // PincerNormal
+    };
+    inline constexpr std::uint8_t Stage4NormalChapterFirstRule[] = {0, 13, 25, 36, 44};
+    inline constexpr Sheet Stage4Normal {Stage4NormalRules, Stage4NormalChapterFirstRule, 1500, 4};
+}

@@ -2,7 +2,7 @@
 {"MST %3d%%", {"全体 %3d%%", "TOTAL %3d%%", "전체 %3d%%", "总音量 %3d%%", "GLOBAL %3d%%", "GERAL %3d%%"}},
 {"BGM %3d%%", {"音楽 %3d%%", "MÚSICA %3d%%", "음악 %3d%%", "音乐 %3d%%", "MUSIQUE %3d%%", "MÚSICA %3d%%"}},
 {"SE  %3d%%", {"効果音 %3d%%", "EFECTOS %3d%%", "효과음 %3d%%", "音效 %3d%%", "EFFETS %3d%%", "EFEITOS %3d%%"}},
-{"STAGE %d/5  CHAPTER %d/3", {"ステージ %d/5  チャプター %d/3", "FASE %d/5  CAPÍTULO %d/3", "스테이지 %d/5  챕터 %d/3", "关卡 %d/5  章节 %d/3", "NIVEAU %d/5  CHAPITRE %d/3", "FASE %d/5  CAPÍTULO %d/3"}},
+{"STAGE %d/5  CHAPTER %d/%d", {"ステージ %d/5  チャプター %d/%d", "FASE %d/5  CAPÍTULO %d/%d", "스테이지 %d/5  챕터 %d/%d", "关卡 %d/5  章节 %d/%d", "NIVEAU %d/5  CHAPITRE %d/%d", "FASE %d/5  CAPÍTULO %d/%d"}},
 {"SCORE %06d", {"スコア %06d", "PUNTOS %06d", "점수 %06d", "得分 %06d", "SCORE %06d", "PONTOS %06d"}},
 {"POWER %.2f / %.2f", {"パワー %.2f / %.2f", "POTENCIA %.2f / %.2f", "파워 %.2f / %.2f", "火力 %.2f / %.2f", "PUISSANCE %.2f / %.2f", "PODER %.2f / %.2f"}},
 {"DIST %03d%%", {"進行 %03d%%", "AVANCE %03d%%", "진행 %03d%%", "进度 %03d%%", "PROGRESSION %03d%%", "PROGRESSO %03d%%"}},

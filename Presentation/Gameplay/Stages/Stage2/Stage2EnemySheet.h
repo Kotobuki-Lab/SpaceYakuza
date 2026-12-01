@@ -8,6 +8,13 @@
  */
 class SideScrollingShooter::Stage2EnemySheet : public SideScrollingShooter::Stage {
 public:
+    /**
+     * @brief 難易度別の敵出現シートを指定して初期化する
+     * @param sheet 敵出現シート
+     */
+    explicit Stage2EnemySheet(const SpawnSheet::Sheet& sheet) : Stage(&sheet) {
+    }
+
     /** @brief ステージ番号を取得する @return ステージ番号2 */
     int StageIndex() const override { return 2; }
 

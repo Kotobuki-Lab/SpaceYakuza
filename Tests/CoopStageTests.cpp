@@ -356,8 +356,8 @@ struct CoopStageTests {
                 }
             }
         }
-        assert(counts[0] == 79 && counts[0] < 111);
-        assert(counts[1] == 106 && counts[1] < 160);
+        assert(counts[0] == 69 && counts[0] < 111);
+        assert(counts[1] == 75 && counts[1] < 160);
         assert(counts[0] < counts[1]);
     }
 

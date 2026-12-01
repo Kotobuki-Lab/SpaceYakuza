@@ -248,6 +248,9 @@ bool SideScrollingShooter::StageDispatch::CanHitBossWhileCollisionDisabled(
 void SideScrollingShooter::StageDispatch::FireBossPartBarrage(
     SideScrollingShooter& shooter, Enemy& boss) {
     switch (shooter.m_stageNumber) {
+    case 1:
+        Stage1Module::FireBossPartBarrage(shooter, boss);
+        break;
     case 2:
         Stage2Module::FireBossPartBarrage(shooter, boss);
         break;

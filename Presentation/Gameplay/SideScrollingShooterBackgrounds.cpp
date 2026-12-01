@@ -193,7 +193,7 @@ void SideScrollingShooter::DrawArcadeHud(Renderer& renderer) const {
 
     // 中央の上段にステージ、中段に共有スコアを配置する
     char text[Localization::BufferSize(96)];
-    std::snprintf(text, sizeof(text), Localization::Text("STAGE %d/5  CHAPTER %d/3"), m_stageNumber, m_chapterNumber);
+    std::snprintf(text, sizeof(text), Localization::Text("STAGE %d/5  CHAPTER %d/%d"), m_stageNumber, m_chapterNumber, m_stage->ChapterCount());
     renderer.DrawText(text, TextAlign::Center, 0.011f, Gold, {0.0f, 0.968f}, 0.001f);
     std::snprintf(text, sizeof(text), Localization::Text("SCORE %06d"), m_score);
     renderer.DrawText(text, TextAlign::Center, 0.011f, White, {0.0f, 0.915f}, 0.001f);

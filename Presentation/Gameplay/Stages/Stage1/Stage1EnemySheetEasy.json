@@ -4,107 +4,218 @@
   "chapterLength": 1000,
   "chapters": [
     {
-      "comment": "チャプター1は通常機と直進狙撃機を出現させる",
+      "comment": "妖精の列: 1体ずつ撃つ自機狙い弾を、横に動いてかわす",
       "rules": [
         {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 70,
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 40,
+          "interval": 14,
           "sideX": 2.6,
-          "railX": -0.72,
-          "y": -0.54,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.5,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
         },
         {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 160,
-          "interval": 360,
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 200,
+          "interval": 14,
           "sideX": 2.6,
-          "railX": -0.18,
-          "y": 0.86,
-          "railZ": 48.0,
-          "randomPosition": true
+          "railX": 0.5,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 360,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": -0.3,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 640,
+          "interval": 10,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 780,
+          "interval": 10,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
         }
       ]
     },
     {
-      "comment": "チャプター2は通常機、円形弾幕砲台、重装機を出現させる",
+      "comment": "止まって扇: 自機を中心にした奇数弾を、少しずれてかわす",
       "rules": [
         {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 60,
+          "type": "ScriptedEnemy",
+          "script": "StopFanEasy",
+          "firstFrame": 40,
+          "interval": 0,
           "sideX": 2.6,
-          "railX": 0.42,
-          "y": -0.12,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.6,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
         },
         {
-          "type": "CircleShooterEnemy",
-          "firstFrame": 80,
-          "interval": 210,
-          "sideX": 2.6,
-          "railX": 0.35,
-          "y": -0.32,
-          "railZ": 54.0,
-          "randomPosition": true
-        },
-        {
-          "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 200,
-          "sideX": 2.6,
-          "railX": 0.7,
-          "y": 0.58,
-          "railZ": 60.0,
-          "randomPosition": true
-        }
-      ]
-    },
-    {
-      "comment": "チャプター3は通常機、直進狙撃機、円形弾幕砲台、重装機を出現させる",
-      "rules": [
-        {
-          "type": "BasicEnemy",
-          "firstFrame": 25,
-          "interval": 50,
-          "sideX": 2.6,
-          "railX": 0.42,
-          "y": -0.12,
-          "railZ": 60.0,
-          "randomPosition": true
-        },
-        {
-          "type": "StraightShooterEnemy",
-          "firstFrame": 20,
-          "interval": 140,
-          "sideX": 2.6,
-          "railX": -0.78,
-          "y": 0.86,
-          "railZ": 48.0,
-          "randomPosition": true
-        },
-        {
-          "type": "CircleShooterEnemy",
+          "type": "ScriptedEnemy",
+          "script": "StopFanEasy",
           "firstFrame": 100,
-          "interval": 200,
+          "interval": 0,
           "sideX": 2.6,
-          "railX": 0.78,
-          "y": -0.86,
-          "railZ": 36.0,
-          "randomPosition": true
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
         },
         {
-          "type": "HeavyEnemy",
-          "firstFrame": 50,
-          "interval": 150,
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 300,
+          "interval": 14,
           "sideX": 2.6,
-          "railX": 0.22,
-          "y": 0.3,
-          "railZ": 60.0,
-          "randomPosition": true
+          "railX": -0.4,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 480,
+          "interval": 14,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.7,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 4,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanEasy",
+          "firstFrame": 640,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": -0.4,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanEasy",
+          "firstFrame": 640,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.4,
+          "y": -0.6,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "StopFanEasy",
+          "firstFrame": 760,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        }
+      ]
+    },
+    {
+      "comment": "中型機: 回転弾、自機狙いの扇、逆回転の回転弾",
+      "rules": [
+        {
+          "type": "ScriptedEnemy",
+          "script": "TurretEasy",
+          "firstFrame": 40,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0,
+          "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 300,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 450,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": 0.6,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcEasy",
+          "firstFrame": 600,
+          "interval": 16,
+          "sideX": 2.6,
+          "railX": -0.6,
+          "y": 0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "count": 3
+        },
+        {
+          "type": "StraightShooterEnemy",
+          "firstFrame": 800,
+          "interval": 0,
+          "sideX": 2.6,
+          "railX": 0.3,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
         }
       ]
     }

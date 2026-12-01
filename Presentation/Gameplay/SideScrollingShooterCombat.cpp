@@ -807,6 +807,10 @@ void SideScrollingShooter::HitPlayerShotTargets(Shot& shot) {
                 ++m_chapterResult.enemyDefeatCount;
                 SpawnPowerItem(enemy.x + 0.10f, enemy.y, enemy.z, 0.25f);
                 SpawnScoreItem(enemy.x - 0.10f, enemy.y, enemy.z, score);
+                // HARDでは撃ち返し弾を持つスクリプト敵が撃破時に自機を狙う（ボムでの撃破は除く）
+                if (m_difficulty == Hard && !shot.bomb && enemy.type == Stage::ScriptedEnemy) {
+                    ScriptedEnemyBehavior::FireRevenge(*this, enemy);
+                }
             }
             PlayHitSound();
         } else if (enemy.type == 2) {
@@ -922,7 +926,7 @@ void SideScrollingShooter::TickItems() {
     }
 }
 
-void SideScrollingShooter::SpawnEnemy(int enemyType, float sideX, float railX, float y, float railZ, int scriptId) {
+void SideScrollingShooter::SpawnEnemy(int enemyType, float sideX, float railX, float y, float railZ, int scriptId, bool mirror) {
     constexpr float SideEnemyEntryX = 2.80f;
 
     if (enemyType == Stage::LinkedLaserEnemy) {
@@ -970,6 +974,7 @@ void SideScrollingShooter::SpawnEnemy(int enemyType, float sideX, float railX, f
         enemy.active = true;
         // 行動スクリプト敵はHPなどの初期設定でスクリプト番号を参照する
         enemy.scriptId = scriptId;
+        enemy.scriptMirror = mirror;
         m_stage->ConfigureEnemy(*this, enemy, enemyType, m_frame, m_kills, IsRailGameplayActive());
         enemy.entersWallFromTop = enemy.type == Stage::WallSecurityDroneEnemy &&
             IsRailGameplayActive();

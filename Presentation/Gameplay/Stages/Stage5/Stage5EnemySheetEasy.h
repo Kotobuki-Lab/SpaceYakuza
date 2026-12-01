@@ -2,62 +2,51 @@
 
 // 自動生成ファイル: 直接編集せず Stage5EnemySheetEasy.json を Tools/StageEditor.html で編集すること
 
-#include "../../GameplayRandom.h"
-#include "Stage5EnemySheet.h"
+#include "../Common/StageDefinition.h"
 
 /**
- * @brief EASY用のStage5敵出現シートを定義する
+ * @brief EASY用のStage5敵出現シート
  *
- * EnemySpawnRuleは { 敵構成種別, 位置乱数化, スクリプト番号, 開始フレーム,
- * 出現間隔, 2D出現X, レール出現X, 出現Y, レール出現Z } の順で指定する
+ * Ruleは { 敵構成種別, フラグ, スクリプト番号, 出現回数, 開始フレーム, 出現間隔,
+ * 2D出現X(1/40), レール出現X(1/100), 出現Y(1/64), レール出現Z } の順で指定する
  */
-class SideScrollingShooter::Stage5EnemySheetEasy final : public SideScrollingShooter::Stage5EnemySheet {
-public:
-    static constexpr int ChapterLength = 1800;
-
-    /**
-     * @brief 1チャプターの長さを取得する
-     * @return EASY用チャプターのフレーム数
-     */
-    int ChapterFrameLength() const override {
-        return ChapterLength;
-    }
-
-    /**
-     * @brief 指定フレームで出現させるEASY用の敵を取得する
-     * @param frame 現在のステージフレーム
-     * @param spawnIndex 同一フレーム内で取得する出現候補の番号
-     * @param spawn 出現設定の格納先
-     * @param chapterNumber 現在チャプター番号の格納先
-     * @return 敵を出現させる場合true、出現させない場合false
-     */
-    bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const override {
-        static constexpr EnemySpawnRule Chapter1[] = {
-            {LinkedLaserEnemy, false, 0, 150, 600, 1.12f, -0.45f, 0.0f, 60.0f},
-            {CircleShooterEnemy, false, 0, 50, 900, 1.6f, 0.6f, 0.6f, 54.0f},
-            {CircleShooterEnemy, false, 0, 50, 900, 1.6f, -0.6f, -0.6f, 54.0f},
-            {SquareShooterEnemy, false, 0, 100, 300, 2.6f, 0.0f, 0.0f, 54.0f},
-            {MissileShooterEnemy, false, 0, 50, 300, 1.6f, -0.8f, -1.6f, 60.0f},
-            {MissileShooterEnemy, false, 0, 50, 300, 1.6f, 0.8f, -1.6f, 60.0f},
-        };
-        static constexpr EnemySpawnRule Chapter2[] = {
-            {DiveRusherEnemy, false, 0, 50, 150, 1.6f, 0.0f, 0.0f, 40.0f},
-            {StraightShooterEnemy, false, 0, 25, 300, 1.6f, 1.0f, 1.0f, 40.0f},
-            {StraightShooterEnemy, false, 0, 25, 300, 1.6f, -1.0f, -1.0f, 40.0f},
-        };
-        static constexpr EnemySpawnRule Chapter3[] = {
-            {BasicEnemy, false, 0, 25, 150, 2.6f, 0.42f, -0.8f, 60.0f},
-            {BasicEnemy, false, 0, 25, 150, 2.6f, 0.42f, 0.8f, 60.0f},
-            {HeavyEnemy, false, 0, 50, 150, 1.6f, 0.7f, 0.0f, 60.0f},
-            {HeavyEnemy, false, 0, 50, 150, 1.6f, -0.7f, 1.6f, 60.0f},
-            {ArmoredEnemy, false, 0, 50, 300, 1.6f, 0.0f, -1.6f, 60.0f},
-        };
-        constexpr Chapter Chapters[] = {
-            MakeChapter(Chapter1), MakeChapter(Chapter2), MakeChapter(Chapter3)
-        };
-        const bool selected = TrySelectByChapters(Chapters, 3, ChapterFrameLength(),
-            frame, spawnIndex, spawn, chapterNumber);
-        return selected;
-    }
-};
+namespace SpawnSheet {
+    inline constexpr Rule Stage5EasyRules[] = {
+        // チャプター1: 総力戦の始まり: これまでの敵が順に現れ、避け方を次々に切り替える
+        {11, 0, 0, 4, 60, 14, 104, -50, 48, 60}, // ArcEasy
+        {11, MirrorY, 0, 4, 60, 14, 104, 50, -48, 60}, // ArcEasy
+        {11, 0, 49, 0, 280, 0, 104, -50, 32, 60}, // SentinelEasy
+        {11, 0, 25, 2, 620, 20, 104, -60, 51, 60}, // GullEasy
+        {11, MirrorY, 25, 2, 620, 20, 104, 60, -51, 60}, // GullEasy
+        {11, 0, 13, 3, 860, 16, 104, -60, 58, 60}, // PincerEasy
+        {11, MirrorY, 13, 3, 860, 16, 104, 60, -58, 60}, // PincerEasy
+        {9, 0, 0, 0, 1060, 0, 45, -45, 0, 60}, // LinkedLaserEnemy
+        {11, 0, 6, 4, 1180, 20, 104, -40, 19, 60}, // WaveEasy
+        {11, 0, 0, 4, 1600, 12, 104, -60, 48, 60}, // ArcEasy
+        {11, MirrorY, 0, 4, 1600, 12, 104, 60, -48, 60}, // ArcEasy
+        // チャプター2: 嵐の中の重ね撃ち: 速さ違いの列、横向きの壁、海から浮かぶ敵が重なる
+        {11, 0, 37, 0, 60, 0, 104, -50, 32, 60}, // GunshipEasy
+        {11, MirrorY, 37, 0, 60, 0, 104, 50, -32, 60}, // GunshipEasy
+        {11, 0, 0, 4, 180, 14, 104, -60, 48, 60}, // ArcEasy
+        {11, MirrorY, 0, 4, 180, 14, 104, 60, -48, 60}, // ArcEasy
+        {11, 0, 38, 0, 320, 0, 104, -40, 61, 60}, // StraferEasy
+        {11, MirrorY, 38, 0, 500, 0, 104, 40, -61, 60}, // StraferEasy
+        {11, 0, 49, 0, 700, 0, 104, 0, 0, 60}, // SentinelEasy
+        {11, 0, 27, 3, 900, 25, 104, 40, -90, 60}, // SeaRiseEasy
+        {7, 0, 0, 0, 1250, 0, 64, 0, -64, 40}, // DiveRusherEnemy
+        {11, 0, 13, 3, 1400, 16, 104, -70, 58, 60}, // PincerEasy
+        {11, MirrorY, 13, 3, 1400, 16, 104, 70, -58, 60}, // PincerEasy
+        // チャプター3: TAYAMA浮上: 中型機「番人」の後、逆回りの回転砲と番兵の挟み撃ち
+        {11, 0, 50, 0, 40, 0, 104, 0, 0, 60}, // WardenEasy
+        {11, 0, 0, 3, 760, 16, 104, -60, 51, 60}, // ArcEasy
+        {11, MirrorY, 0, 3, 760, 16, 104, 60, -51, 60}, // ArcEasy
+        {11, 0, 25, 2, 1020, 20, 104, -70, 54, 60}, // GullEasy
+        {11, MirrorY, 25, 2, 1020, 20, 104, 70, -54, 60}, // GullEasy
+        {11, 0, 26, 0, 1240, 0, 104, -50, 35, 60}, // SpinnerEasy
+        {11, 0, 13, 3, 1340, 16, 104, -60, 58, 60}, // PincerEasy
+        {11, MirrorY, 13, 3, 1340, 16, 104, 60, -58, 60}, // PincerEasy
+        {8, 0, 0, 0, 1400, 0, 64, 80, -102, 60}, // MissileShooterEnemy
+    };
+    inline constexpr std::uint8_t Stage5EasyChapterFirstRule[] = {0, 11, 22, 31};
+    inline constexpr Sheet Stage5Easy {Stage5EasyRules, Stage5EasyChapterFirstRule, 1800, 3};
+}

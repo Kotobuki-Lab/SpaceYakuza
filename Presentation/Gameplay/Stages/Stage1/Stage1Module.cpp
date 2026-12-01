@@ -10,6 +10,7 @@
 #include "../../SideScrollingShooterEnemies.h"
 #include "../../Voices/VoiceDpcmDecoder.h"
 #include "../Common/StageDefinition.h"
+#include "Stage1EnemySheet.h"
 #include "Stage1EnemySheetEasy.h"
 #include "Stage1EnemySheetHard.h"
 #include "Stage1EnemySheetNormal.h"
@@ -141,9 +142,9 @@ static_assert(MeteorBaseSpeed / 0.92f > MeteorBaseSpeed / 2.05f);
 
 const SideScrollingShooter::Stage& SideScrollingShooter::Stage1Module::Definition(
     DifficultyType difficulty) {
-    static const Stage1EnemySheetEasy easyStage;
-    static const Stage1EnemySheetNormal normalStage;
-    static const Stage1EnemySheetHard hardStage;
+    static const Stage1EnemySheet easyStage(SpawnSheet::Stage1Easy);
+    static const Stage1EnemySheet normalStage(SpawnSheet::Stage1Normal);
+    static const Stage1EnemySheet hardStage(SpawnSheet::Stage1Hard);
     switch (difficulty) {
     case Hard: return hardStage;
     case Normal: return normalStage;
@@ -414,6 +415,26 @@ bool SideScrollingShooter::Stage1Module::HandleBossDefeat(
     meteor = {(1.85f - BossDefeatMeteorX) / 0.0325f, BossDefeatMeteorScale, 0.0f, 0.012f,
         0.0f, 99, false, meteorStartY, true, 0.0f};
     return true;
+}
+
+void SideScrollingShooter::Stage1Module::FireBossPartBarrage(
+    SideScrollingShooter& shooter, Enemy& boss) {
+    // 全難易度で共通の部位弾幕を撃つ
+    shooter.FireBossPartBarrage(boss);
+    if (shooter.m_difficulty == Easy) return;
+
+    // 特殊フェーズでは弾数を増やす
+    const bool special = boss.bossPhase == BossSpecialPhase1 || boss.bossPhase == BossSpecialPhase2;
+    const bool hard = shooter.m_difficulty == Hard;
+    const int fanCount = (hard ? 7 : 5) + (special ? 2 : 0);
+    ScriptedEnemyBehavior::FireCommand(shooter, boss, {EnemyScript::FireFan, 0,
+        static_cast<float>(fanCount), hard ? 60.0f : 44.0f, hard ? 0.018f : 0.016f});
+
+    // HARDは撃つたびに向きを回す全周弾を加え、扇の外側にも逃げ場を探させる
+    if (hard) {
+        ScriptedEnemyBehavior::FireCommand(shooter, boss, {EnemyScript::FireRing, 0,
+            special ? 16.0f : 12.0f, 0.011f, static_cast<float>(boss.age % 360) * 7.0f});
+    }
 }
 
 void SideScrollingShooter::Stage1Module::TickBossDefeat(

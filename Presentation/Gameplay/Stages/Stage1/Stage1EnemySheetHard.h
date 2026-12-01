@@ -2,66 +2,54 @@
 
 // 自動生成ファイル: 直接編集せず Stage1EnemySheetHard.json を Tools/StageEditor.html で編集すること
 
-#include "../../GameplayRandom.h"
-#include "Stage1EnemySheet.h"
+#include "../Common/StageDefinition.h"
 
 /**
- * @brief HARD用のStage1敵出現シートを定義する
+ * @brief HARD用のStage1敵出現シート
  *
- * EnemySpawnRuleは { 敵構成種別, 位置乱数化, スクリプト番号, 開始フレーム,
- * 出現間隔, 2D出現X, レール出現X, 出現Y, レール出現Z } の順で指定する
+ * Ruleは { 敵構成種別, フラグ, スクリプト番号, 出現回数, 開始フレーム, 出現間隔,
+ * 2D出現X(1/40), レール出現X(1/100), 出現Y(1/64), レール出現Z } の順で指定する
  */
-class SideScrollingShooter::Stage1EnemySheetHard final : public SideScrollingShooter::Stage1EnemySheet {
-public:
-    static constexpr int ChapterLength = 1000;
-
-    /**
-     * @brief 1チャプターの長さを取得する
-     * @return HARD用チャプターのフレーム数
-     */
-    int ChapterFrameLength() const override {
-        return ChapterLength;
-    }
-
-    /**
-     * @brief 指定フレームで出現させるHARD用の敵を取得する
-     * @param frame 現在のステージフレーム
-     * @param spawnIndex 同一フレーム内で取得する出現候補の番号
-     * @param spawn 出現設定の格納先
-     * @param chapterNumber 現在チャプター番号の格納先
-     * @return 敵を出現させる場合true、出現させない場合false
-     */
-    bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const override {
-        // チャプター1は通常機と直進狙撃機を出現させる
-        static constexpr EnemySpawnRule Chapter1[] = {
-            {BasicEnemy, true, 0, 25, 70, 2.6f, -0.72f, -0.54f, 60.0f},
-            {StraightShooterEnemy, true, 0, 160, 360, 2.6f, -0.18f, 0.86f, 48.0f},
-        };
-        // チャプター2は通常機、円形弾幕砲台、重装機を出現させる
-        static constexpr EnemySpawnRule Chapter2[] = {
-            {BasicEnemy, true, 0, 25, 60, 2.6f, 0.42f, -0.12f, 60.0f},
-            {CircleShooterEnemy, true, 0, 80, 210, 2.6f, 0.35f, -0.32f, 54.0f},
-            {HeavyEnemy, true, 0, 50, 200, 2.6f, 0.7f, 0.58f, 60.0f},
-        };
-        // チャプター3は通常機、直進狙撃機、円形弾幕砲台、重装機を出現させる
-        static constexpr EnemySpawnRule Chapter3[] = {
-            {BasicEnemy, true, 0, 25, 50, 2.6f, 0.42f, -0.12f, 60.0f},
-            {StraightShooterEnemy, true, 0, 20, 140, 2.6f, -0.78f, 0.86f, 48.0f},
-            {CircleShooterEnemy, true, 0, 100, 200, 2.6f, 0.78f, -0.86f, 36.0f},
-            {HeavyEnemy, true, 0, 50, 150, 2.6f, 0.22f, 0.3f, 60.0f},
-        };
-        constexpr Chapter Chapters[] = {
-            MakeChapter(Chapter1), MakeChapter(Chapter2), MakeChapter(Chapter3)
-        };
-        const bool selected = TrySelectByChapters(Chapters, 3, ChapterFrameLength(),
-            frame, spawnIndex, spawn, chapterNumber);
-
-        // 位置乱数化を指定した敵はYとレールXをランダムに決める
-        if (selected && spawn.randomPosition) {
-            spawn.y = GameplayRandom::Range(-0.86f, 0.86f);
-            spawn.railX = GameplayRandom::Range(-1.0f, 1.0f);
-        }
-        return selected;
-    }
-};
+namespace SpawnSheet {
+    inline constexpr Rule Stage1HardRules[] = {
+        // チャプター1: 妖精の列: 1体ずつ撃つ自機狙い弾を、横に動いてかわす
+        {11, 0, 2, 5, 40, 14, 104, -50, 45, 60}, // ArcHard
+        {11, MirrorY, 2, 5, 200, 14, 104, 50, -45, 60}, // ArcHard
+        {11, 0, 2, 5, 360, 14, 104, -30, 45, 60}, // ArcHard
+        {11, MirrorY, 2, 5, 380, 14, 104, 30, -45, 60}, // ArcHard
+        {3, 0, 0, 0, 560, 0, 104, 0, 0, 60}, // StraightShooterEnemy
+        {11, 0, 2, 6, 640, 10, 104, -60, 45, 60}, // ArcHard
+        {11, MirrorY, 2, 6, 780, 10, 104, 60, -45, 60}, // ArcHard
+        // チャプター2: 止まって扇: 自機を中心にした奇数弾を、少しずれてかわす
+        {11, 0, 5, 0, 40, 0, 104, -60, 32, 60}, // StopFanHard
+        {11, MirrorY, 5, 0, 70, 0, 104, 60, -32, 60}, // StopFanHard
+        {11, 0, 5, 0, 100, 0, 104, 0, 0, 60}, // StopFanHard
+        {11, 0, 2, 4, 300, 14, 104, -40, 45, 60}, // ArcHard
+        {1, 0, 0, 0, 420, 0, 104, 0, 0, 60}, // HeavyEnemy
+        {11, MirrorY, 2, 4, 480, 14, 104, 40, -45, 60}, // ArcHard
+        {11, 0, 5, 0, 640, 0, 104, -40, 38, 60}, // StopFanHard
+        {11, MirrorY, 5, 0, 640, 0, 104, 40, -38, 60}, // StopFanHard
+        {11, 0, 5, 0, 760, 0, 104, 0, 0, 60}, // StopFanHard
+        // チャプター3: うねる列と砲台: 列の波と全周弾の隙間を探す
+        {11, 0, 8, 5, 30, 22, 104, -40, 22, 60}, // WaveHard
+        {5, 0, 0, 0, 200, 0, 104, 60, -32, 60}, // CircleShooterEnemy
+        {11, MirrorY, 8, 5, 330, 22, 104, 40, -22, 60}, // WaveHard
+        {5, 0, 0, 0, 480, 0, 104, -60, 32, 60}, // CircleShooterEnemy
+        {11, 0, 5, 0, 650, 0, 104, 0, 0, 60}, // StopFanHard
+        {11, 0, 8, 3, 700, 20, 104, -50, 22, 60}, // WaveHard
+        {11, MirrorY, 8, 3, 710, 20, 104, 50, -22, 60}, // WaveHard
+        // チャプター4: 中型機: 回転弾、自機狙いの扇、逆回転の回転弾
+        {11, 0, 11, 0, 40, 0, 104, 0, 0, 60}, // TurretHard
+        {11, 0, 2, 3, 300, 16, 104, -60, 48, 60}, // ArcHard
+        {11, MirrorY, 2, 3, 450, 16, 104, 60, -48, 60}, // ArcHard
+        {11, 0, 2, 3, 600, 16, 104, -60, 48, 60}, // ArcHard
+        {3, 0, 0, 0, 800, 0, 104, 30, 38, 60}, // StraightShooterEnemy
+        // チャプター5: 上下2機の中型機: 互いに逆回りの回転弾の中を抜ける
+        {11, 0, 12, 0, 40, 0, 104, -50, 32, 60}, // TwinTurretHard
+        {11, MirrorY, 12, 0, 40, 0, 104, 50, -32, 60}, // TwinTurretHard
+        {11, 0, 2, 4, 520, 14, 104, -70, 51, 60}, // ArcHard
+        {11, MirrorY, 2, 4, 700, 14, 104, 70, -51, 60}, // ArcHard
+    };
+    inline constexpr std::uint8_t Stage1HardChapterFirstRule[] = {0, 7, 16, 23, 28, 32};
+    inline constexpr Sheet Stage1Hard {Stage1HardRules, Stage1HardChapterFirstRule, 1000, 5};
+}

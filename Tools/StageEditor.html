@@ -144,12 +144,14 @@ const Commands = {
         describe: (c) => `自機の方向を中心に${c.spread}°の扇へ${c.count}発（速さ${c.speed}）` },
     FireRing: { label: "全方向へ撃つ", defaults: { count: 8, speed: 0.012, angle: 0 },
         describe: (c) => `${c.count}発を全方向へ（速さ${c.speed}、1発目は${c.angle}°）` },
+    Turn: { label: "全方向弾の向きを回す", defaults: { angle: 15 },
+        describe: (c) => `以降の「全方向へ撃つ」の向きを${c.angle}°回す（繰り返すと回転弾になる）` },
     Repeat: { label: "前に戻って繰り返す", defaults: { target: 0, count: 1 },
         describe: (c) => `#${c.target}へ戻ってやり直す（${c.count ? `あと${c.count}回` : "無限に"}）` }
 };
 // コマンド引数の表示名
 const ArgLabels = { frames: "時間F", vx: "横速度", vy: "縦速度", x: "目標X", y: "目標Y", speed: "速さ",
-    amplitude: "振れ幅", period: "周期F", count: "弾数", angle: "1発目の角度°", spread: "扇の広さ°", target: "戻り先#" };
+    amplitude: "振れ幅", period: "周期F", count: "弾数", angle: "角度°", spread: "扇の広さ°", target: "戻り先#" };
 // 整数で入力するコマンド引数
 const IntegerArgs = ["frames", "count", "target"];
 // 出現位置図の範囲（3Dを正面から見た横X・高さY、2DではYだけ使う）
@@ -354,7 +356,9 @@ function TimelineView(chapter, ci, length, start) {
             if (selected) { g.fillStyle = "#2d3a4f"; g.fillRect(0, y, canvas.width, rowH); }
             g.fillStyle = "#aaa"; g.textAlign = "right"; g.fillText(String(ri + 1), left - 6, y + 13);
             g.fillStyle = TypeColor(r.type);
-            for (let f = r.firstFrame + r.interval; r.interval > 0 && f < length; f += r.interval) g.fillRect(fx(f) - 1, y + 5, 3, rowH - 10);
+            for (let f = r.firstFrame + r.interval, n = 1; r.interval > 0 && f < length && (!r.count || n < r.count); f += r.interval, ++n) {
+                g.fillRect(fx(f) - 1, y + 5, 3, rowH - 10);
+            }
             g.beginPath(); g.arc(fx(r.firstFrame), y + rowH / 2, selected ? 7 : 6, 0, Math.PI * 2); g.fill();
         });
         // 再生位置を描く
@@ -409,9 +413,9 @@ function RenderSheet(root) {
         // 規則の表を作る
         const detail = showDetail ? [["sideX", "2DのX", 0.01, "2Dの出現X。2.8未満は2.8になる"], ["railZ", "3Dの奥行き", 1, "3Dの出現奥行き。60未満は60になる"]] : [];
         const table = El("table");
-        table.append(El("tr", {}, El("th", {}, "#"), El("th", {}, "敵の種類"), El("th", {}, "最初に出る"), El("th", {}, "繰り返す間隔"),
+        table.append(El("tr", {}, El("th", {}, "#"), El("th", {}, "敵の種類"), El("th", {}, "最初に出る"), El("th", {}, "繰り返す間隔"), El("th", {}, "回数"),
             El("th", {}, "高さY"), El("th", {}, "3Dの左右X"), ...detail.map(([, label]) => El("th", {}, label)),
-            El("th", {}, "位置ランダム"), El("th")));
+            El("th", {}, "位置ランダム"), El("th", {}, "動きを上下反転"), El("th")));
         chapter.rules.forEach((rule, ri) => {
             const typeSelect = El("select", { onchange: (e) => { rule.type = e.target.value; Changed(); } },
                 ...EnemyTypes.map((t) => El("option", { value: t, selected: t === rule.type }, EnemyLabels[t] || t)));
@@ -441,11 +445,16 @@ function RenderSheet(root) {
                 El("td", { style: `color: ${TypeColor(rule.type)}` }, `● ${ri + 1}`), El("td", {}, typeSelect, ...scriptPart),
                 El("td", {}, NumberInput(rule, "firstFrame", 1, "チャプター開始から何フレーム後に最初に出すか"), " F"),
                 El("td", {}, NumberInput(rule, "interval", 1, "0なら1回だけ出す"), rule.interval > 0 ? " Fごと" : " (1回だけ)"),
+                El("td", {}, NumberInput(rule, "count", 1, "間隔ごとに何体出すか。0ならチャプターの終わりまで出し続ける"),
+                    rule.interval > 0 ? (rule.count ? " 体" : " (終わりまで)") : ""),
                 El("td", {}, NumberInput(rule, "y", 0.01, "上が+、下が-")),
                 El("td", {}, NumberInput(rule, "railX", 0.01, "3Dで右が+、左が-")),
                 ...detail.map(([key, , step, title]) => El("td", {}, NumberInput(rule, key, step, title))),
                 El("td", {}, El("input", { type: "checkbox", checked: !!rule.randomPosition, title: "出るたびに高さと3Dの左右をランダムにする",
                     onchange: (e) => { rule.randomPosition = e.target.checked; Changed(); } })),
+                El("td", {}, rule.type !== "ScriptedEnemy" ? "" : El("input", { type: "checkbox", checked: !!rule.mirror,
+                    title: "自作の動きの上下を逆にする（上下から挟む編隊に使う）",
+                    onchange: (e) => { rule.mirror = e.target.checked; Changed(); } })),
                 El("td", { className: "actions" },
                     El("button", { className: "ghost", title: "上へ", onclick: () => move(-1) }, "↑"),
                     El("button", { className: "ghost", title: "下へ", onclick: () => move(1) }, "↓"),
@@ -527,7 +536,7 @@ function ListSpawns(sheet) {
     sheet.chapters.forEach((chapter, ci) => chapter.rules.forEach((rule) => {
         const key = rule.type === "ScriptedEnemy" ? `★ ${rule.script || "(未選択)"}` : EnemyLabels[rule.type] || rule.type;
         // ゲームと同じく、最初のフレームと間隔ごとにチャプターの終わりまで出す
-        for (let f = rule.firstFrame; f < length; f += rule.interval > 0 ? rule.interval : length) {
+        for (let f = rule.firstFrame, n = 0; f < length && (!rule.count || n < rule.count); f += rule.interval > 0 ? rule.interval : length, ++n) {
             spawns.push({ frame: ci * length + f, chapter: ci, rule, key });
         }
     }));
@@ -602,11 +611,12 @@ const ScriptXFromRailZ = (z) => (z - 2) / Rail.depthPerScriptX - 2.6;
  * @param y0 出現時の高さ
  * @param playerX 自機の左右位置
  * @param playerY 自機の高さ
+ * @param mirror 上下反転して実行するか
  * @return { path: {x, y, z, pc}[], shots: {frame, pc, x, y, z, vx, vy, vz}[] }
  */
-function SimulateScript3D(script, railX, y0, playerX, playerY) {
+function SimulateScript3D(script, railX, y0, playerX, playerY, mirror = false) {
     // 2Dの横位置を奥行きへ読み替え、自機の奥行きを2Dの横位置にして狙う
-    const r = SimulateScript(script, 2.8, y0, ScriptXFromRailZ(Rail.playerZ), playerY, 3600);
+    const r = SimulateScript(script, 2.8, y0, ScriptXFromRailZ(Rail.playerZ), playerY, 3600, mirror);
     return {
         path: r.path.map((p) => ({ x: railX, y: p.y, z: RailZFromScriptX(p.x), pc: p.pc })),
         shots: r.shots.map((s) => {
@@ -858,8 +868,8 @@ function StagePlayer(sheet, spawns, total, opts = {}) {
         const phase = ((s.frame + (sheet.stage - 1) * 17) % 47) * 0.17;
         const script = s.rule.type === "ScriptedEnemy" ? scripts.get(s.rule.script) : null;
         const run = (simulate) => { try { return script ? simulate() : null; } catch (e) { return null; } };
-        const result2D = show2D ? run(() => SimulateScript(script, 2.8, y0, -0.72, 0, 3600)) : null;
-        const result3D = show3D ? run(() => SimulateScript3D(script, x0, y0, 0, 0)) : null;
+        const result2D = show2D ? run(() => SimulateScript(script, 2.8, y0, -0.72, 0, 3600, !!s.rule.mirror)) : null;
+        const result3D = show3D ? run(() => SimulateScript3D(script, x0, y0, 0, 0, !!s.rule.mirror)) : null;
         // 既存の敵の弾はステージの終わりまでに撃つ分を求めておく
         const type = s.rule.type, lifetime = Math.min(3600, total - s.frame);
         const builtin = type !== "ScriptedEnemy";
@@ -1293,7 +1303,8 @@ function RenderScripts(root, side) {
             script.name = e.target.value;
             Changed();
         } }),
-        "耐久力", NumberInput(script, "hp", 1, "倒すのに必要なダメージ"), "スコア", NumberInput(script, "score", 1, "倒した時の得点")));
+        "耐久力", NumberInput(script, "hp", 1, "倒すのに必要なダメージ"), "スコア", NumberInput(script, "score", 1, "倒した時の得点"),
+        "撃ち返し", NumberInput(script, "revenge", 1, "HARDで倒された時に自機へ撃ち返す弾数（0なら撃たない）")));
     body.append(Caption("やること（上から順に実行）", "行をクリックするとプレビューでその区間が黄色になる。移動しないコマンドの間も直前の速度で進み続ける"));
     const table = El("table");
     script.commands.forEach((command, ci) => {

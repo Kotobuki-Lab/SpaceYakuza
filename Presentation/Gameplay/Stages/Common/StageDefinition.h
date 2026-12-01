@@ -3,7 +3,40 @@
 #include <algorithm>
 #include <cstdint>
 
+#include "../../GameplayRandom.h"
 #include "../../SideScrollingShooterEnemies.h"
+
+/** @brief Tools/StageSheetGenerator.js が出力する敵出現シートのデータ */
+namespace SpawnSheet {
+    /** @brief 出現規則のフラグ */
+    enum Flag : std::uint8_t {
+        RandomPosition = 1, // 出現のたびにYとレールXを乱数で決める
+        MirrorY = 2         // Yと行動スクリプトの上下を反転する
+    };
+
+    /** @brief 出現規則1件。Floppy版の容量のため位置は固定小数点で12バイトに詰める */
+    struct Rule {
+        std::uint8_t enemyType;
+        std::uint8_t flags;
+        std::uint8_t scriptId;
+        std::uint8_t count;         // 出現回数。0ならチャプター終了まで繰り返す
+        std::uint16_t firstFrame;   // チャプター開始から最初に出すまでのフレーム数
+        std::uint16_t interval;     // 出現間隔。0なら1回だけ出す
+        std::int8_t sideX;          // 2Dの出現X（1/40単位）
+        std::int8_t railX;          // 3Dの出現X（1/100単位）
+        std::int8_t y;              // 出現Y（1/64単位）
+        std::uint8_t railZ;         // 3Dの出現奥行き
+    };
+    static_assert(sizeof(Rule) == 12, "Ruleのサイズはファイルサイズに影響する");
+
+    /** @brief 1難易度分のシート */
+    struct Sheet {
+        const Rule* rules;
+        const std::uint8_t* chapterFirstRule; // チャプターごとの先頭規則番号（末尾に規則総数を置く）
+        std::uint16_t chapterLength;
+        std::uint8_t chapterCount;
+    };
+}
 
 /**
  * @brief ステージごとの敵出現と弾幕を定義する基底クラス
@@ -33,27 +66,25 @@ public:
         float vy = 0.0f;
     };
 
+    /** @brief 出現させる敵1体分の設定 */
     struct EnemySpawnRule {
-        // 種別・乱数フラグ・スクリプト番号を1バイトずつにして規則1件を28バイトに収める
-        std::uint8_t enemyType = BasicEnemy;
-        // trueの場合は出現時にYとレールXを乱数で決める
-        bool randomPosition = false;
+        int enemyType = BasicEnemy;
         // ScriptedEnemyが実行する行動スクリプト番号
-        std::uint8_t scriptId = 0;
-        int firstFrame = 0;
-        int interval = 0;
+        int scriptId = 0;
+        // 行動スクリプトの上下を反転するか
+        bool mirror = false;
         float sideX = 1.10f;
         float railX = 0.0f;
         float y = 0.0f;
         float railZ = SideScrollingShooter::EnemyRailFarZ;
     };
-    static_assert(sizeof(EnemySpawnRule) == 28, "EnemySpawnRuleのサイズはFloppy版の容量に影響する");
 
-    struct Chapter {
-        const EnemySpawnRule* spawnRules = nullptr;
-        int spawnRuleCount = 0;
-    };
-
+    /**
+     * @brief 敵出現シートを指定して初期化する
+     * @param sheet 敵出現シート（道中の敵を出さないステージはnullptr）
+     */
+    explicit Stage(const SpawnSheet::Sheet* sheet = nullptr) : m_sheet(sheet) {
+    }
     virtual ~Stage() = default;
     virtual int StageIndex() const = 0;
     virtual float BossStartDistance() const {
@@ -74,7 +105,14 @@ public:
      * @return 1チャプターのフレーム数
      */
     virtual int ChapterFrameLength() const {
-        return SideScrollingShooter::ChapterLengthFrames;
+        return m_sheet != nullptr ? m_sheet->chapterLength : SideScrollingShooter::ChapterLengthFrames;
+    }
+    /**
+     * @brief ボス戦までのチャプター数を取得する
+     * @return チャプター数
+     */
+    int ChapterCount() const {
+        return m_sheet != nullptr ? m_sheet->chapterCount : 3;
     }
     /**
      * @brief 指定チャプターの終了フレームを取得する
@@ -85,15 +123,46 @@ public:
         return chapterNumber * ChapterFrameLength();
     }
     /**
-     * @brief 指定フレームで出現させる敵を取得する
+     * @brief 指定フレームで出現させる敵を敵出現シートから取得する
      * @param frame 現在のステージフレーム
      * @param spawnIndex 同一フレーム内で取得する出現候補の番号
      * @param spawn 出現設定の格納先
      * @param chapterNumber 現在チャプター番号の格納先
      * @return 敵を出現させる場合true、出現させない場合false
      */
-    virtual bool TrySelectEnemySpawn(int frame, int spawnIndex,
-        EnemySpawnRule& spawn, int& chapterNumber) const = 0;
+    bool TrySelectEnemySpawn(int frame, int spawnIndex,
+        EnemySpawnRule& spawn, int& chapterNumber) const {
+        // 現在フレームが属するチャプターを求める
+        if (m_sheet == nullptr || frame < 0) return false;
+        const int length = m_sheet->chapterLength;
+        const int chapterIndex = frame / length;
+        if (chapterIndex >= m_sheet->chapterCount) return false;
+        chapterNumber = chapterIndex + 1;
+        const int chapterFrame = frame - chapterIndex * length;
+
+        // 出現タイミングに当たる規則のうちspawnIndex番目を選ぶ
+        int matchedIndex = 0;
+        for (int i = m_sheet->chapterFirstRule[chapterIndex]; i < m_sheet->chapterFirstRule[chapterIndex + 1]; ++i) {
+            const SpawnSheet::Rule& rule = m_sheet->rules[i];
+            const int elapsed = chapterFrame - rule.firstFrame;
+            const int nth = rule.interval > 0 ? elapsed / rule.interval : 0;
+            if (elapsed < 0 || elapsed != nth * rule.interval) continue;
+            if (rule.count > 0 && nth >= rule.count) continue;
+            if (matchedIndex++ != spawnIndex) continue;
+
+            // 固定小数点の位置を展開する
+            const bool mirror = (rule.flags & SpawnSheet::MirrorY) != 0;
+            spawn = { rule.enemyType, rule.scriptId, mirror, rule.sideX / 40.0f, rule.railX / 100.0f,
+                rule.y / 64.0f, static_cast<float>(rule.railZ) };
+            if (rule.flags & SpawnSheet::RandomPosition) {
+                spawn.y = GameplayRandom::Range(-0.86f, 0.86f);
+                spawn.railX = GameplayRandom::Range(-1.0f, 1.0f);
+            }
+
+            return true;
+        }
+        return false;
+    }
     virtual void ConfigureEnemy(SideScrollingShooter& shooter, Enemy& enemy,
         int enemyType, int frame, int kills, bool railMode) const {
         EnemyBehaviorForType(enemyType).ConfigureSpawn(
@@ -218,48 +287,6 @@ public:
         return bullet;
     }
 
-protected:
-    template<int RuleCount>
-    static constexpr Chapter MakeChapter(const EnemySpawnRule (&rules)[RuleCount]) {
-        return { rules, RuleCount };
-    }
-
-    bool TrySelectByChapters(const Chapter* chapters, int chapterCount, int chapterFrameLength,
-        int frame, int spawnIndex, EnemySpawnRule& spawn, int& chapterNumber) const {
-        for (int chapterIndex = 0; chapterIndex < chapterCount; ++chapterIndex) {
-            const int chapterFirstFrame = chapterIndex * chapterFrameLength;
-            if (frame < chapterFirstFrame || frame >= chapterFirstFrame + chapterFrameLength) continue;
-            chapterNumber = chapterIndex + 1;
-            const Chapter& chapter = chapters[chapterIndex];
-            return TrySelectByRules(chapter.spawnRules, chapter.spawnRuleCount, spawnIndex,
-                frame - chapterFirstFrame, spawn);
-        }
-        return false;
-    }
-
-    bool TrySelectByRules(const EnemySpawnRule* rules, int ruleCount, int spawnIndex,
-        int frame, EnemySpawnRule& spawn) const {
-        int matchedIndex = 0;
-        for (int i = 0; i < ruleCount; ++i) {
-            const EnemySpawnRule& rule = rules[i];
-            if (frame < rule.firstFrame) {
-                continue;
-            }
-            if (frame == rule.firstFrame ||
-                (rule.interval > 0 && (frame - rule.firstFrame) % rule.interval == 0)) {
-                if (matchedIndex++ != spawnIndex) {
-                    continue;
-                }
-                spawn = rule;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    bool TrySelectByRules(const EnemySpawnRule* rules, int ruleCount, int spawnIndex,
-        int frame, int kills, EnemySpawnRule& spawn) const {
-        (void)kills;
-        return TrySelectByRules(rules, ruleCount, spawnIndex, frame, spawn);
-    }
+private:
+    const SpawnSheet::Sheet* m_sheet = nullptr;
 };

@@ -2690,8 +2690,8 @@ void SideScrollingShooter::Stage5Module::DrawStage5Hud(const SideScrollingShoote
             BarWidth * hpRate, 0.018f, Fill);
         shooter.DrawBossPhaseDividers(
             renderer, 0.755f, BarWidth, maxHp, Divider);
-        renderer.DrawText("EASTSOURCE", TextAlign::Center, 0.017f,
-            {1.0f, 0.42f, 0.55f, 1.0f}, {0.0f, 0.86f});
+        renderer.DrawText("EASTSOURCE", TextAlign::Center, 0.013f,
+            {1.0f, 0.42f, 0.55f, 1.0f}, {0.0f, BossNameY});
         constexpr const char* Labels[] = {"PRECISION", "CROSSFIRE", "PURSUIT", "LAST CONTRACT"};
         const int phase = shooter.m_enemies[0].active ? shooter.m_enemies[0].bossPhase : 0;
         renderer.DrawText(Labels[(std::clamp)(phase, 0, 3)], {-BarWidth, 0.81f}, 0.012f,
