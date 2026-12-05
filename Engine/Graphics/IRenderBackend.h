@@ -55,6 +55,9 @@ struct PlayerShotVisual {
     float depth = 0.0f;
     bool depthTest = false;
     float opacity = 1.0f;
+    Vector3 tint {1.0f, 0.075f, 0.008f};
+    int shape = 0;
+    float aspect = 1.0f;
 };
 
 /** @brief HLSLで描画する爆発エフェクトの描画情報 */

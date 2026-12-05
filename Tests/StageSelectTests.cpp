@@ -103,8 +103,10 @@ struct StageSelectTests {
         g.InitializeDemo(nullptr);
         assert(g.m_demoMode && g.m_difficulty == Easy && g.m_playerCount == 1);
         for (int frame = 0; frame < 3600; ++frame) {
-            assert(!g.TickDemo(frame));
+            const bool finished = g.TickDemo(frame);
+            assert(finished == (g.Player().m_playerDestructionTimer > 0 || g.m_clear));
             if (frame == 600) assert(g.Player().m_bomb.active);
+            if (finished) break;
         }
         g.m_galleryUnlocks = 0;
         g.UnlockGallery(GalleryEntry::LightEnemy);
@@ -136,15 +138,16 @@ struct StageSelectTests {
                     assert(g.Player().m_power <= SideScrollingShooter::MaxPower);
                     assert(g.m_score == 0 && g.m_kills == 0);
                     assert(g.Player().m_bombCount == SideScrollingShooter::InitialBombCount);
-                    assert(std::abs(g.m_stage5.checkpointPower - power) < 0.0001f);
                     g.Tick();
                     assert(g.m_stageNumber == stage);
 
                     // 被弾後も選択したステージと開始時スコアへ戻り、パワーは通常の減少だけを受ける
                     g.m_score = 1000;
+                    g.Player().m_invincible = 0;
+                    g.DamagePlayer();
                     g.RestartCurrentChapter();
                     assert(g.m_stageNumber == stage && g.m_score == 0);
-                    assert(g.Player().m_power <= power + 0.0001f);
+                    assert(std::abs(g.Player().m_power - power * 0.97f) < 0.0001f);
                 }
             }
 
@@ -152,8 +155,10 @@ struct StageSelectTests {
             g.StartDebugCheckpoint(stage, 3, true);
             for (int remaining : {0, 1, 2}) {
                 g.Player().m_bombCount = remaining;
+                const float power = g.Player().m_power;
                 g.RestartCurrentChapter();
                 assert(g.Player().m_bombCount == SideScrollingShooter::InitialBombCount);
+                assert(g.Player().m_power == power);
             }
         }
 

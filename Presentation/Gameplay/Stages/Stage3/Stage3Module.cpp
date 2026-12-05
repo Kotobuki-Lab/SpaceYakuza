@@ -63,10 +63,7 @@ constexpr float BossLaserExtraLength = 24.0f;
 constexpr int BossMissileEngineStartFrame = 26;
 constexpr int BossMissileCullGraceFrames = 45;
 constexpr int BossDirectMissileHomingFrames = 42;
-constexpr int BossMachineGunCycleFrames = 180;
-constexpr int BossMachineGunBurstFrames = 36;
-constexpr int BossMachineGunRandomStartFrame = 90;
-constexpr int BossMachineGunShotInterval = 5;
+constexpr int BossDeckVolleyFrames = 96;
 constexpr int BossDefeatSequenceFrames = 12 * 60;
 constexpr int BossDefeatCameraFrames = 90;
 constexpr int BossDefeatFirstRushStartFrame = 110;
@@ -575,8 +572,6 @@ static_assert(BossSideModelScale < BossModelScale);
 static_assert(BossSideZOffset - BossSidePrimitiveDepth * 0.5f > 1.0f);
 static_assert(BossSectionAdvanceZ(0.0f) == 0.0f);
 static_assert(BossSectionAdvanceZ(1.0f) == -BossSectionAdvanceDistance);
-static_assert(BossMachineGunRandomStartFrame + BossMachineGunBurstFrames <
-    BossMachineGunCycleFrames);
 static_assert(BossMachineGunSpread(1u) >= -1.0f && BossMachineGunSpread(1u) <= 1.0f);
 static_assert(BossDefeatCameraFrames < BossDefeatFirstRushStartFrame);
 static_assert(BossDefeatFirstImpactFrame <
@@ -723,7 +718,7 @@ public:
      */
     int BossAttackInterval(BossPhase phase) const override {
         (void)phase;
-        return 96;
+        return BossDeckVolleyFrames;
     }
 
     /**
@@ -887,6 +882,10 @@ void SideScrollingShooter::Stage3Module::TickBoss(
 
     // ゴンドラ全武装を周期発射し、難易度ごとの耐久時間でPhase3開始HPまで均等に減らす
     if (boss.phase == BossPhase2Survival) {
+        // 配置完了後に30フレーム予告してから最初の機銃を撃つ
+        const int elapsed = SurvivalFrames(shooter.m_difficulty) - boss.motionAge;
+        const int interval = shooter.BossVolleyInterval(150);
+        boss.barrageCooldown = interval - (elapsed + interval - 30) % interval;
         FireBossPartBarrage(shooter, boss);
         boss.motionAge = (std::max)(0, boss.motionAge - 1);
         boss.hp = Phase2HpForRemainingFrames(
@@ -924,6 +923,7 @@ void SideScrollingShooter::Stage3Module::TickBoss(
         }
         PlayBossDestructionSound(shooter.m_audio, false);
         shooter.m_stage3 = {};
+        boss.barrageCooldown = 0;
         boss.phase = BossPhase3Survival;
         boss.motionAge = SurvivalFrames(shooter.m_difficulty);
         shooter.m_bossHp = boss.hp;
@@ -1029,11 +1029,16 @@ void SideScrollingShooter::Stage3Module::TickBoss(
             }
         }
 
-        // 各ファンネル砲塔から10秒ごとに静止型の空中機雷を1基ずつ設置する
+        // 先頭のファンネルが展開したら周期を予告し、機雷の配置と波状弾を重ねる
+        const auto& lead = shooter.m_stage3.reflectFunnels[0];
+        const int mineInterval = shooter.BossVolleyInterval(ReflectFunnelMineIntervalFrames);
+        boss.barrageCooldown = lead.active ? mineInterval - lead.age % mineInterval : 0;
+        if (lead.active && lead.age >= mineInterval && lead.age % mineInterval == 0)
+            FireBossWave(shooter, boss, {ToWorldX(lead.x), ToWorldY(lead.y), lead.z});
         for (int owner = 0; owner < ShooterStages::Stage3::ReflectFunnelCount; ++owner) {
             const auto& source = shooter.m_stage3.reflectFunnels[owner];
-            if (!source.active || source.age < ReflectFunnelMineIntervalFrames ||
-                source.age % ReflectFunnelMineIntervalFrames != 0) continue;
+            if (!source.active || source.age < mineInterval ||
+                source.age % mineInterval != 0) continue;
             const Vector3 sourceWorld {ToWorldX(source.x), ToWorldY(source.y), source.z};
             const Vector3 playerWorld {ToWorldX(shooter.Player().m_playerX),
                 ToWorldY(shooter.Player().m_playerY),
@@ -1076,20 +1081,21 @@ void SideScrollingShooter::Stage3Module::TickBoss(
     }
 
     if (boss.motionAge > 0) {
+        boss.barrageCooldown = 0;
+        boss.randomVolley = 0;
         --boss.motionAge;
         return;
     }
 
-    // 自機狙いとランダム散射を半周期ずらした短いバーストとして交互に撃つ
-    const int machineGunFrame = boss.age % BossMachineGunCycleFrames;
-    if (machineGunFrame < BossMachineGunBurstFrames &&
-        machineGunFrame % BossMachineGunShotInterval == 0) {
-        FireBossMachineGun(shooter, boss, true);
-    } else if (machineGunFrame >= BossMachineGunRandomStartFrame &&
-        machineGunFrame < BossMachineGunRandomStartFrame + BossMachineGunBurstFrames &&
-        (machineGunFrame - BossMachineGunRandomStartFrame) % BossMachineGunShotInterval == 0) {
-        FireBossMachineGun(shooter, boss, false);
-    }
+    // 甲板ミサイルの予告に合わせ、狙い撃ちと散射を交互に開始する
+    const int interval = shooter.BossVolleyInterval(BossDeckVolleyFrames);
+    if (boss.barrageCooldown == 1) ++boss.randomVolley;
+    const int beat = (interval + 1 - boss.barrageCooldown) % interval;
+    constexpr int rounds[] = {9, 10, 13};
+    constexpr int spacing[] = {5, 4, 3};
+    const int step = spacing[shooter.m_difficulty];
+    if (boss.randomVolley && beat < rounds[shooter.m_difficulty] * step && beat % step == 0)
+        FireBossMachineGun(shooter, boss, boss.randomVolley % 2 != 0);
 
     const int section = (std::clamp)(static_cast<int>(boss.phase), 0,
         Stage3BossModelView::Phase1SectionCount - 1);
@@ -1381,11 +1387,12 @@ void SideScrollingShooter::Stage3Module::FireBossPartBarrage(
     if (boss.phase == BossPhase2Survival) {
         const int elapsed = SurvivalFrames(shooter.m_difficulty) - boss.motionAge;
         const int cycle = elapsed % BossLaserCycleFrames;
-        const bool machineGunFrame =
-            cycle == 0 || cycle == 16 || cycle == 32 || cycle == 48 || cycle == 64 ||
-            cycle == 150 || cycle == 166 || cycle == 182 || cycle == 198 || cycle == 214 ||
-            cycle == 300 || cycle == 316 || cycle == 332 || cycle == 348 || cycle == 364 ||
-            cycle == 450 || cycle == 466 || cycle == 482 || cycle == 498 || cycle == 514;
+        // レーザーの充填と照射時間を維持し、機銃だけ独立した周期で撃つ
+        const int beat = (elapsed - 30) % shooter.BossVolleyInterval(150);
+        constexpr int rounds[] = {6, 7, 8};
+        constexpr int spacing[] = {14, 12, 10};
+        const int step = spacing[shooter.m_difficulty];
+        const bool machineGunFrame = elapsed >= 30 && beat < rounds[shooter.m_difficulty] * step && beat % step == 0;
         const bool missileFrame = cycle == 220 || cycle == 440;
 
         const BossModelTransform transform = BossTransform(shooter, boss);
@@ -1479,7 +1486,7 @@ void SideScrollingShooter::Stage3Module::FireBossPartBarrage(
                         shooter.IsRailGameplayActive() ? PlayerRailZ : SidePlaneZ};
                     if (Hit3DSegment(mount.x, mount.y, mount.z,
                         end.x, end.y, end.z, BossLaserRadius,
-                        player.x, player.y, player.z, 0.38f)) shooter.DamagePlayer();
+                        player.x, player.y, player.z, PlayerHitRadius3D)) shooter.DamagePlayer();
                 });
             }
         }
@@ -1497,7 +1504,11 @@ void SideScrollingShooter::Stage3Module::FireBossPartBarrage(
             if (fired && shooter.m_audio) {
                 shooter.m_audio->PlaySE(BossPhase2MachineGunSound());
             }
-        } else {
+            // バースト先頭のゴンドラ砲から曲射を加える
+            if (beat == 0 && shooter.m_difficulty != Easy)
+                FireBossWave(shooter, boss, WorldPosition(Stage3BossModelView::GondolaMachineGunMount(0).localPosition));
+        }
+        if (missileFrame) {
             for (int i = 0; i < Stage3BossModelView::MissilePodCount; ++i) {
                 SpawnAimed(Stage3BossModelView::MissilePodMount(i).localPosition,
                     0.40f * BossLaterPhaseSpeedScale, 2,
@@ -1519,11 +1530,17 @@ void SideScrollingShooter::Stage3Module::FireBossPartBarrage(
         ToWorldY(shooter.Player().m_playerY),
         shooter.IsRailGameplayActive() ? PlayerRailZ : SidePlaneZ
     };
+    bool waveFired = false;
     for (int slot = 0; slot < Stage3BossModelView::Phase1TurretsPerSection; ++slot) {
         const int partIndex = Stage3BossModelView::Phase1PartIndex(section, slot);
         if (boss.bossPartHp[partIndex] <= 0) continue;
         const int topGunIndex = Stage3BossModelView::Phase1TopGunIndex(section, slot);
         const Vector3 mount = Stage3BossModelView::TopGunWorldPosition(topGunIndex, transform);
+        // 生きている最初の砲塔だけから追加弾を発射する
+        if (!waveFired && shooter.m_difficulty != Easy) {
+            FireBossWave(shooter, boss, mount);
+            waveFired = true;
+        }
         const float dx = target.x - mount.x;
         const float dy = target.y - mount.y;
         const float dz = shooter.IsRailGameplayActive() ? target.z - mount.z : 0.0f;
@@ -1555,6 +1572,23 @@ void SideScrollingShooter::Stage3Module::FireBossPartBarrage(
             break;
         }
     }
+}
+
+void SideScrollingShooter::Stage3Module::FireBossWave(
+    SideScrollingShooter& shooter, const Enemy& boss, const Vector3& mount) {
+    using namespace EnemyScript;
+    // 砲塔の実座標で波形の向きを交互に変え、HARDだけ遅れて二股に割る
+    Enemy origin {};
+    origin.type = Stage::BossEnemy;
+    origin.x = FromWorldX(mount.x);
+    origin.y = FromWorldY(mount.y);
+    origin.z = mount.z;
+    const bool hard = shooter.m_difficulty == Hard;
+    const Command wave[] = {{ShotLook, 0, 2, 5},
+        {ShotStyle, 0, 0, boss.age / 90 % 2 ? 0.32f : -0.32f},
+        {FireFan, 0, static_cast<float>(1 + shooter.m_difficulty), static_cast<float>(34 * shooter.m_difficulty), 0.018f},
+        {ShotSplit, 0, 42, 2}, {FireRing, 0, 3, 0.016f, static_cast<float>(boss.age % 360)}};
+    ScriptedEnemyBehavior::FireCommands(shooter, origin, {wave, hard ? 5 : 3});
 }
 
 void SideScrollingShooter::Stage3Module::FireBossMachineGun(
@@ -1678,6 +1712,8 @@ void SideScrollingShooter::Stage3Module::TickSpecialShotBeforeMove(
     }
 
     // Phase2弾は画面外のゴンドラ砲から侵入するまでの経過時間を共有する
+    if (shooter.m_stageNumber == 3 && shooter.m_enemies[0].phase == BossPhase2Survival &&
+        shot.firedByBoss && shot.shape) shot.special = true;
     if (shot.special) ++shot.age;
     else if (shot.stage2.kind == ShooterStages::Stage2::ShotKind::Funnel) ++shot.age;
     if (shot.stage2.kind != ShooterStages::Stage2::ShotKind::Funnel) return;

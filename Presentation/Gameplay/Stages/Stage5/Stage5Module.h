@@ -448,7 +448,7 @@ private:
     /** @brief 入口の扉と爆破後の穴を描画する @param shooter 描画対象 @param renderer 描画先 @param camera 現在の3Dカメラ @return なし */
     static void DrawEntranceDoor(const SideScrollingShooter& shooter, Renderer& renderer,
         const Camera3D& camera);
-    static void SpawnEnemyShotAt(SideScrollingShooter& shooter,
+    static Shot* SpawnEnemyShotAt(SideScrollingShooter& shooter,
         float sourceX, float sourceY, float sourceZ,
         float targetX, float targetY, float targetZ, float speed, bool eastsourcePursuit = false);
     static Stage5ModelTransform EastsourceTransform(

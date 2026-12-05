@@ -22,8 +22,6 @@
 
 namespace {
 constexpr float PlayerHitboxColor[4] = {1.0f, 0.08f, 0.08f, 0.65f};
-constexpr float PlayerHitRadius2D = 0.050f;
-constexpr float PlayerHitRadius3D = 0.38f;
 
 /**
  * @brief 接続中の入力機器に対応したHUD操作案内を取得する
@@ -299,7 +297,7 @@ void SideScrollingShooter::Render2D(Renderer& renderer) const {
     for (const auto& enemy : m_enemies) {
         if (!enemy.active) continue;
         Enemy sideEnemy = enemy;
-        sideEnemy.z = SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f);
+        sideEnemy.z = SideEnemyZ(enemy.type);
         DrawEnemyModel(renderer, camera, sideEnemy, Math::HalfPi);
     }
     DrawLinkedEnemyLasers(renderer, camera, 0.0f);
@@ -413,7 +411,7 @@ void SideScrollingShooter::Render3D(Renderer& renderer) const {
         drawEnemy.x = Math::Lerp(sideX, exitingRail ? enemy.transitionSideX : enemy.x, railWeight);
         drawEnemy.y = Math::Lerp(sideY, exitingRail ? enemy.transitionSideY : enemy.y, railWeight);
         const float railZ = exitingRail ? enemy.transitionRailZ : enemy.z;
-        drawEnemy.z = Math::Lerp(SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f), railZ, railWeight);
+        drawEnemy.z = Math::Lerp(SideEnemyZ(enemy.type), railZ, railWeight);
         if (enemy.type != 2) {
             const float groundTopY = StageDispatch::RailGroundY(*this);
             const float minimumRailY = FromWorldY(groundTopY + 0.32f);

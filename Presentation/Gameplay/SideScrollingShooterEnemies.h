@@ -45,6 +45,8 @@ public:
     }
     virtual void ConfigureBossSpawn(Enemy& enemy, bool railMode, int stageIndex) const {
         ConfigureStats(enemy, stageIndex);
+        enemy.barrageCooldown = 0;
+        enemy.randomVolley = 0;
         enemy.active = true;
         enemy.collisionEnabled = true;
         enemy.x = 1.16f;
@@ -75,9 +77,11 @@ protected:
         enemy.type = Type();
         enemy.behavior = this;
         enemy.hp = MaxHpForStage(stageIndex);
+        enemy.pendingHomingHalfDamage = false;
         enemy.maxHp = enemy.hp;
         enemy.shotInterval = AimedShotIntervalForStage(stageIndex);
         enemy.age = 0;
+        enemy.meteorImmuneUntilAge = 0;
         enemy.motionAge = 0;
     }
 
@@ -159,7 +163,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 10;
+        return 2;
     }
 
     void Tick(SideScrollingShooter& shooter, Enemy& enemy) const override {
@@ -208,7 +212,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 20;
+        return 9;
     }
 
     void Tick(SideScrollingShooter& shooter, Enemy& enemy) const override {
@@ -261,7 +265,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 40;
+        return 24;
     }
 
     void Tick(SideScrollingShooter& shooter, Enemy& enemy) const override {
@@ -306,7 +310,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 7;
+        return 2;
     }
 
     void ConfigureSpawn(SideScrollingShooter& shooter, Enemy& enemy,
@@ -378,7 +382,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 20;
+        return 9;
     }
 
     void ConfigureSpawn(SideScrollingShooter& shooter, Enemy& enemy,
@@ -521,7 +525,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 20;
+        return 9;
     }
 
     void ConfigureSpawn(SideScrollingShooter& shooter, Enemy& enemy,
@@ -673,7 +677,7 @@ public:
     }
 
 	int MaxHp() const override {
-		return 30;
+		return 24;
 	}
 
     int Score(const Enemy&) const override {
@@ -726,7 +730,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 15;
+        return 9;
     }
 
     int Score(const Enemy&) const override {
@@ -809,6 +813,7 @@ private:
             shot.vz = 0.0f;
             shot.hitRadius = 0.055f;
             shot.damage = 2;
+            shot.roadEnemyShot = true;
             shot.enemy = true;
             shot.stage2.kind = ShooterStages::Stage2::ShotKind::Funnel;
             shot.stage2.delayedEngine = true;
@@ -829,7 +834,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 50;
+        return 24;
     }
 
     void Tick(SideScrollingShooter& shooter, Enemy& enemy) const override {
@@ -907,7 +912,7 @@ public:
     }
 
     int MaxHp() const override {
-        return 65;
+        return 24;
     }
 
     void Tick(SideScrollingShooter& shooter, Enemy& enemy) const override {
@@ -1071,7 +1076,14 @@ namespace EnemyScript {
         FireRing = 4,   // a発を速さbで全周へ撃つ。cは1発目の角度
         FireFan = 5,    // 自機方向を中心に、a発を合計角度bの範囲へ速さcで撃つ
         Repeat = 6,     // コマンド番号aへ戻る。bは戻る回数で、0なら無限
-        Turn = 7        // 以降のFireRingの1発目の角度をa度回す（回転弾）
+        Turn = 7,       // 以降のFireRingの1発目の角度をa度回す（回転弾）
+        ShotStyle,      // 加速度a・旋回角b・停止までの時間cを以降の弾に設定する
+        FireRandom,     // 自機方向を中心に角度幅b・速さcの±25%でa発を散らす
+        Weave,          // 3Dでframes間、振幅a・周期bで左右に動く
+        ShotLook,       // 形aと色bを以降の弾に設定する
+        ShotSplit,      // aフレーム後にb発へ分裂する
+        ShotPattern,    // 上下反射a回と段撃ちb段を設定する
+        Curve           // frames間で移動速度を合計a度回す
     };
 
     /** @brief 1コマンド分のデータ */
@@ -1136,6 +1148,10 @@ public:
         enemy.scriptVX = 0.0f;
         enemy.scriptVY = 0.0f;
         enemy.scriptAngle = 0.0f;
+        enemy.shotStyle = {};
+        enemy.stack = 1;
+        enemy.shotShape = enemy.shotColor = 0;
+        enemy.randomVolley = 0;
     }
 
     /**
@@ -1185,7 +1201,7 @@ public:
      */
     static float SizeFor(const Enemy& enemy) {
         const int hp = ScriptFor(enemy).hp;
-        return hp <= 10 ? 0.8f : hp <= 40 ? 1.0f : hp <= 200 ? 1.3f : 1.6f;
+        return hp <= 2 ? 0.8f : hp <= 9 ? 1.0f : hp <= 24 ? 1.3f : 1.6f;
     }
 
     float CollisionRadius(const Enemy& enemy) const override {
@@ -1204,7 +1220,7 @@ public:
      * @brief 指定スクリプトで敵を1フレーム進める
      *
      * 3Dでは2Dの横移動を奥行きへ読み替える（2Dは同じ空間を横から見た画面のため）
-     * 横位置は出現時のレールXのまま動かさない
+     * Weaveは現在のレールXを中心に左右へ動く
      * @param shooter ゲーム本体
      * @param enemy 更新する敵
      * @param script 実行するスクリプト
@@ -1220,7 +1236,7 @@ public:
         // 無限ループで止まらないよう1フレームの実行数に上限を設ける
         for (int executed = 0; enemy.scriptPc < script.commandCount && executed < 16; ++executed) {
             const Command& command = script.commands[enemy.scriptPc];
-            if (enemy.scriptCommandAge == 0 && Begin(shooter, enemy, command)) continue;
+            if ((enemy.scriptCommandAge == 0 || (!rail && command.op == Weave)) && Begin(shooter, enemy, command)) continue;
             if (enemy.scriptCommandAge < command.frames) {
                 ++enemy.scriptCommandAge;
                 break;
@@ -1232,6 +1248,14 @@ public:
         // 実行中のコマンドに従って移動する
         const bool running = enemy.scriptPc < script.commandCount && enemy.scriptCommandAge > 0;
         const Command* current = running ? &script.commands[enemy.scriptPc] : nullptr;
+        if (current && current->op == Curve) {
+            // 移動前に速度を1フレーム分だけ回し、反転編隊は逆回りにする
+            const float angle = Math::ToRadians(current->a / current->frames) * (enemy.scriptMirror ? -1.0f : 1.0f);
+            const float c = std::cos(angle), s = std::sin(angle);
+            const float vx = enemy.scriptVX;
+            enemy.scriptVX = vx * c - enemy.scriptVY * s;
+            enemy.scriptVY = vx * s + enemy.scriptVY * c;
+        }
         enemy.x += enemy.scriptVX;
         if (current != nullptr && current->op == Sine) {
             enemy.y = enemy.scriptBaseY + std::sin(static_cast<float>(enemy.scriptCommandAge) *
@@ -1244,8 +1268,15 @@ public:
         if (enemy.scriptPc >= script.commandCount && enemy.scriptVX == 0.0f && enemy.scriptVY == 0.0f) {
             enemy.scriptVX = -0.010f;
         }
+        // 反転して進入側へ戻った敵はレール座標に変換する前に消す
+        if (enemy.scriptPc >= script.commandCount && enemy.scriptVX > 0.0f && enemy.x > 2.8f) enemy.active = false;
         enemy.z = rail ? RailZFromScriptX(enemy.x) : ToRailZFromSideX(enemy.x);
-        if (rail) enemy.x = enemy.baseX;
+        if (rail) {
+            // Weave終了時の横位置を次の移動と発射へ引き継ぐ
+            if (current && current->op == Weave)
+                enemy.baseX = enemy.scriptWeaveOrigin + std::sin(enemy.scriptCommandAge * Math::TwoPi / current->b) * current->a;
+            enemy.x = enemy.baseX;
+        }
 
         // 上下へ去った敵は左端の消去に届かず枠を占め続けるため、画面外で消す
         if (std::abs(enemy.y) > ExitY) enemy.active = false;
@@ -1261,7 +1292,7 @@ public:
         const int count = ScriptFor(enemy).revenge;
         if (count <= 0) return;
         FireCommand(shooter, enemy, {EnemyScript::FireFan, 0, static_cast<float>(count),
-            12.0f * static_cast<float>(count - 1), 0.014f});
+            12.0f * static_cast<float>(count - 1), 0.014f}, true);
     }
 
     /**
@@ -1270,19 +1301,48 @@ public:
      * ボスの難易度別の追加弾幕など、スクリプト敵以外からも同じ弾幕を撃つために使う
      * @param shooter ゲーム本体
      * @param enemy 発射元の敵（3Dではxが横位置、zが奥行き）
+     * @param revenge 撃ち返し弾なら緋色の小玉を使う
      * @param command 実行するFireRingまたはFireFan
      * @return なし
      */
-    static void FireCommand(SideScrollingShooter& shooter, const Enemy& enemy, const EnemyScript::Command& command) {
+    static void FireCommand(SideScrollingShooter& shooter, const Enemy& enemy, const EnemyScript::Command& command, bool revenge = false) {
+        // 単発命令も同じ座標変換を使う
+        FireCommands(shooter, enemy, {&command, 1}, revenge);
+    }
+
+    /**
+     * @brief 発射元を複製して外観と弾道を一斉射の間だけ共有する
+     * @param shooter ゲーム本体
+     * @param enemy 発射元
+     * @param commands 待機を含まない発射命令列
+     * @param revenge 撃ち返し弾の初期外観を使う場合true
+     * @return なし
+     */
+    static void FireCommands(SideScrollingShooter& shooter, const Enemy& enemy,
+        EnemyScript::Definition commands, bool revenge = false) {
+        // 横視点でも自機に重なる砲口からボスの追加斉射を生成しない
+        if (enemy.type == 2 && !shooter.IsRailGameplayActive()) {
+            bool nearby = false;
+            shooter.ForEachPlayer([&] {
+                nearby |= Hit(enemy.x, enemy.y, 0.25f, shooter.Player().m_playerX, shooter.Player().m_playerY, PlayerHitRadius2D);
+            });
+            if (nearby) return;
+        }
+
         // 3Dでは横位置をbaseXへ移し、奥行きからスクリプト上の横位置を復元する
         Enemy origin = enemy;
         origin.scriptAngle = 0.0f;
         origin.scriptMirror = false;
+        origin.shotStyle = {};
+        origin.stack = 1;
+        origin.shotShape = revenge ? 1 : 0;
+        origin.shotColor = revenge ? 2 : 0;
         if (shooter.IsRailGameplayActive()) {
             origin.baseX = enemy.x;
             origin.x = ScriptXFromRailZ(enemy.z);
         }
-        Begin(shooter, origin, command);
+        // 発射のたびに砲口の設定を引き継ぐ
+        for (int i = 0; i < commands.commandCount; ++i) Begin(shooter, origin, commands.commands[i]);
     }
 
 private:
@@ -1310,7 +1370,7 @@ private:
         const float flip = enemy.scriptMirror ? -1.0f : 1.0f;
         // 標的は狙うコマンドと3Dの発射だけで選ぶ（標的の選択順を進めるため不要な呼び出しはしない）
         const bool rail = shooter.IsRailGameplayActive();
-        const bool targeted = command.op == Aim || command.op == FireFan || (rail && command.op == FireRing);
+        const bool targeted = command.op == Aim || command.op == FireFan || command.op == FireRandom || (rail && command.op == FireRing);
         const Vector3 target = targeted ? shooter.SelectEnemyShotTarget() : Vector3 {};
         // 3Dでは自機の奥行きを2Dの横位置へ読み替えて狙う
         const float aim = std::atan2(FromWorldY(target.y) - enemy.y,
@@ -1328,24 +1388,56 @@ private:
             enemy.scriptVX = std::cos(Math::ToRadians(aim)) * command.a;
             enemy.scriptVY = std::sin(Math::ToRadians(aim)) * command.a;
             return false;
+        case Curve:
+            return false;
         case Sine:
             enemy.scriptVX = command.a;
             enemy.scriptVY = 0.0f;
             enemy.scriptBaseY = enemy.y;
             return false;
+        case Weave:
+            // 2Dでは時間を消費せず、3Dでは進行中の速度を保つ
+            if (rail) {
+                enemy.scriptWeaveOrigin = enemy.baseX;
+                return false;
+            }
+            break;
         case FireRing: {
             const int count = static_cast<int>(command.a);
-            Fire(shooter, enemy, target, count, (command.c + enemy.scriptAngle) * flip,
+            Fire(shooter, enemy, target, command.op, count, (command.c + enemy.scriptAngle) * flip,
                 360.0f / static_cast<float>((std::max)(1, count)), command.b);
             break;
         }
         case Turn:
             enemy.scriptAngle += command.a;
             break;
+        case ShotLook:
+            // 以降の発射に使う外観を保持する
+            enemy.shotShape = static_cast<std::uint8_t>(command.a);
+            enemy.shotColor = static_cast<std::uint8_t>(command.b);
+            break;
+        case ShotStyle:
+            enemy.shotStyle.accel = command.a;
+            enemy.shotStyle.curve = Math::ToRadians(command.b * flip);
+            enemy.shotStyle.reaim = static_cast<int>(command.c);
+            break;
+        case ShotSplit:
+            enemy.shotStyle.splitAfter = static_cast<std::uint16_t>(command.a);
+            enemy.shotStyle.children = static_cast<std::uint8_t>(command.b);
+            break;
+        case ShotPattern:
+            enemy.shotStyle.bounces = static_cast<std::uint8_t>(command.a);
+            enemy.stack = static_cast<std::uint8_t>(command.b);
+            break;
+        case FireRandom:
+            // 斉射番号とコマンド位置だけで乱数列を決め、プレビューと揃える
+            Fire(shooter, enemy, target, command.op, static_cast<int>(command.a), rail ? 0.0f : aim, command.b, command.c,
+                (std::max)(1u, ++enemy.randomVolley * 2654435761u + enemy.scriptPc - command.frames));
+            break;
         case FireFan: {
             const int count = static_cast<int>(command.a);
             const float step = count > 1 ? command.b / static_cast<float>(count - 1) : 0.0f;
-            Fire(shooter, enemy, target, count, aim - command.b * 0.5f, step, command.c);
+            Fire(shooter, enemy, target, command.op, count, rail ? -step * (count - 1) * 0.5f : aim - command.b * 0.5f, step, command.c);
             break;
         }
         case Repeat:
@@ -1370,29 +1462,69 @@ private:
      * @param shooter ゲーム本体
      * @param enemy 発射元の敵（3Dではxがスクリプト上の2D横位置）
      * @param target 3Dで弾の面を向ける標的のワールド座標
+     * @param op 発射パターン
      * @param count 弾数
      * @param startDegrees 1発目の角度（度）
-     * @param stepDegrees 弾ごとの角度差（度）
+     * @param stepDegrees 弾ごとの角度差、散弾の場合は角度幅（度）
      * @param speed 弾の速さ
+     * @param seed 散弾の乱数種（通常弾は0）
      * @return なし
      */
-    static void Fire(SideScrollingShooter& shooter, const Enemy& enemy, const Vector3& target,
-        int count, float startDegrees, float stepDegrees, float speed) {
+    static void Fire(SideScrollingShooter& shooter, const Enemy& enemy, const Vector3& target, EnemyScript::Op op,
+        int count, float startDegrees, float stepDegrees, float speed, unsigned seed = 0) {
         // 3Dでは横位置をレールX、2Dの横方向を奥行きにして発射する
         const bool rail = shooter.IsRailGameplayActive();
         const float x = rail ? enemy.baseX : enemy.x;
         const float z = rail ? RailZFromScriptX(enemy.x) : ToRailZFromSideX(enemy.x);
         if (count <= 0 || !shooter.CanSpawnEnemyProjectile(x, enemy.y, z)) return;
-        // 弾幕の面を自機の横位置へ傾け、自機の奥行きに着いた弾が自機の横位置を通るようにする
-        const float depthToTarget = target.z - z;
-        const float lateralPerDepth = rail && std::abs(depthToTarget) > 0.001f ?
-            (FromWorldX(target.x) - x) / depthToTarget : 0.0f;
+        // ワールド座標で自機への水平角と仰角を求める
+        const float dx = target.x - ToWorldX(x), dy = target.y - ToWorldY(enemy.y), dz = target.z - z;
+        const float yaw = rail ? std::atan2(dx, -dz) : 0.0f;
+        const float pitch = rail ? std::atan2(dy, std::sqrt(dx * dx + dz * dz)) : 0.0f;
+        const bool ring = rail && op == EnemyScript::FireRing;
+        const float sideDepth = dz / RailDepthPerSideX, sideHeight = FromWorldY(dy);
+        const float aimLength = std::sqrt(sideDepth * sideDepth + sideHeight * sideHeight);
+        const bool random = seed != 0;
+        const auto sample = [&seed] {
+            // 上位16ビットを使うとJSでも同じ値に丸められる
+            seed = seed * 1664525u + 1013904223u;
+            return static_cast<float>(seed >> 16) / 65536.0f;
+        };
         for (int i = 0; i < count; ++i) {
-            const float radians = Math::ToRadians(startDegrees + stepDegrees * static_cast<float>(i));
-            const float vx = std::cos(radians) * speed;
-            const float vz = rail ? vx * RailDepthPerSideX : 0.0f;
-            shooter.SpawnShotDirect(x, enemy.y, z, rail ? vz * lateralPerDepth : vx,
-                std::sin(radians) * speed, vz, true, i, count);
+            const float offset = random ? sample() - 0.5f : static_cast<float>(i);
+            const float radians = Math::ToRadians(startDegrees + stepDegrees * offset);
+            const float baseSpeed = random ? speed * (0.75f + 0.5f * sample()) : speed;
+            // 3Dの扇は水平角、散弾は水平角と仰角の両方に幅を持たせる
+            Vector3 direction {std::cos(radians), std::sin(radians), 0.0f};
+            if (ring) {
+                // 従来の自機狙い弾の奥行き速度を保ち、正面で円を広げる
+                if (aimLength > 0.001f)
+                    direction = direction + Vector3 {dx, dy, dz} * (1.0f / aimLength);
+            } else if (rail) {
+                const float h = yaw + radians;
+                const float v = random ? pitch + Math::ToRadians(stepDegrees * (sample() - 0.5f)) : pitch;
+                const float horizontal = std::cos(v) * RailDepthPerSideX;
+                direction = {std::sin(h) * horizontal, std::sin(v) * RailDepthPerSideX, -std::cos(h) * horizontal};
+            }
+            // 各方向の乱数を共有し、同じ向きに速度差のある列を撃つ
+            for (int line = 0; line < enemy.stack; ++line) {
+                const float launch = baseSpeed * (1.0f + 0.2f * line);
+                Shot* shot = shooter.SpawnShotDirect(x, enemy.y, z,
+                    (rail ? FromWorldX(direction.x) : direction.x) * launch,
+                    (rail ? FromWorldY(direction.y) : direction.y) * launch, direction.z * launch, true, i, count, enemy.type == 2);
+                // 発射時の設定をコピーし、後続コマンドから独立させる
+                const auto& style = enemy.shotStyle;
+                if (!shot) break;
+                shot->shape = enemy.shotShape;
+                shot->color = enemy.shotColor;
+                shot->hitRadius = EnemyShotShapes[shot->shape].radius;
+                if (style.accel || style.curve || style.reaim || style.splitAfter || ((!rail || enemy.type == 2) && style.bounces)) {
+                    shot->style = style;
+                    if (rail) shot->railDirection = direction * (launch < 0.0f ? -1.0f : 1.0f);
+                    shot->scriptSpeed = shot->launchSpeed = std::abs(launch);
+                    shot->scriptDirection = launch < 0.0f ? radians + Math::TwoPi * 0.5f : radians;
+                }
+            }
         }
         shooter.PlayBossMachineGunSound();
     }

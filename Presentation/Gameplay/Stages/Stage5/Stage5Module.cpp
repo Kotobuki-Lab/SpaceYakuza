@@ -433,6 +433,9 @@ void SideScrollingShooter::Stage5Module::TickSpecialShotBeforeMove(
         shooter.m_stage5.phase) && !ShooterStages::Stage5::IsTayamaDragonBattlePhase(
             shooter.m_stage5.phase))) return;
 
+    // 渦巻きの先端は直進へ移し、屋上の内側に弾が周回し続けるのを防ぐ
+    if (shot.motionAge == 90) shot.style.curve = 0.0f;
+
     // ステージ3と同じく次のファンネルへ到達した反射弾を現在の自機へ打ち返す
     if (shot.stage2.kind == ShooterStages::Stage2::ShotKind::ReflectPass) {
         ++shot.age;
@@ -470,8 +473,11 @@ void SideScrollingShooter::Stage5Module::TickSpecialShotBeforeMove(
     if (!shot.firedByBoss ||
         shot.stage2.kind != ShooterStages::Stage2::ShotKind::Funnel) return;
 
-    // 現在の自機位置へ低速を保ったまま緩く旋回する
-    ++shot.age;
+    // 屋上の直径を一度横断する燃料を使い切ったら追尾を終える
+    if (++shot.age > 2 * ShooterStages::Stage5::TayamaOrbitRadius / ShooterStages::Stage5::TayamaRearMissileSpeed) {
+        shot.active = false;
+        return;
+    }
     const Vector3 player = shooter.PlayerWorldPosition();
     const float dx = player.x - ToWorldX(shot.x);
     const float dy = player.y - ToWorldY(shot.y);
@@ -666,7 +672,9 @@ bool SideScrollingShooter::Stage5Module::TryHitBossPart(
         EastsourcePartGroup::LeftEngine,
         EastsourcePartGroup::RightEngine
     };
-    const Stage5ModelTransform transform = EastsourceTransform(shooter, boss);
+    auto transform = EastsourceTransform(shooter, boss);
+    // 2Dの部位照準と命中判定には描画時と同じ機体の奥行きを使う
+    if (!shooter.IsRailRenderActive()) transform.position.z = SideEnemyZ(boss.type);
     const EastsourceModelState state = EastsourceState(boss);
 
     // 部位中心の空洞へ誘導せず、実在する最初の描画部品の中心を照準にする
@@ -700,16 +708,17 @@ bool SideScrollingShooter::Stage5Module::TryHitBossPart(
  * @param targetY 固定目標ゲーム座標Y
  * @param targetZ 固定目標レール座標Z
  * @param speed ワールド空間の弾速
- * @return なし
+ * @param eastsourcePursuit 追撃用の近距離発射を許可する場合true
+ * @return 生成した弾、生成できない場合はnullptr
  */
-void SideScrollingShooter::Stage5Module::SpawnEnemyShotAt(SideScrollingShooter& shooter,
+SideScrollingShooter::Shot* SideScrollingShooter::Stage5Module::SpawnEnemyShotAt(SideScrollingShooter& shooter,
     float sourceX, float sourceY, float sourceZ,
     float targetX, float targetY, float targetZ, float speed, bool eastsourcePursuit) {
     const float dx = ToWorldX(targetX - sourceX);
     const float dy = ToWorldY(targetY - sourceY);
     const float dz = targetZ - sourceZ;
     const float length = (std::max)(0.001f, std::sqrt(dx * dx + dy * dy + dz * dz));
-    shooter.SpawnShotDirect(sourceX, sourceY, sourceZ,
+    return shooter.SpawnShotDirect(sourceX, sourceY, sourceZ,
         FromWorldX(dx / length * speed), FromWorldY(dy / length * speed),
         dz / length * speed, true, -1, 0, true, eastsourcePursuit);
 }
@@ -727,7 +736,6 @@ void SideScrollingShooter::Stage5Module::Reset(SideScrollingShooter& shooter) {
     shooter.m_stage5.phase = Stage5Phase::Approach;
     shooter.m_stage5.checkpoint = Stage5Checkpoint::Chapter1;
     shooter.m_stage5.phaseTimer = 0;
-    shooter.m_stage5.checkpointPower = shooter.Player().m_power;
     shooter.m_stage5.checkpointScore = shooter.m_score;
     shooter.m_stage5.checkpointKills = shooter.m_kills;
     shooter.m_stage5.soundCooldown = 0;
@@ -800,7 +808,6 @@ void SideScrollingShooter::Stage5Module::StartDebugPhase(SideScrollingShooter& s
  */
 void SideScrollingShooter::Stage5Module::SaveCheckpoint(SideScrollingShooter& shooter, Stage5Checkpoint checkpoint) {
     shooter.m_stage5.checkpoint = checkpoint;
-    shooter.m_stage5.checkpointPower = shooter.Player().m_power;
     shooter.m_stage5.checkpointScore = shooter.m_score;
     shooter.m_stage5.checkpointKills = shooter.m_kills;
 }
@@ -1069,7 +1076,10 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
         return;
     }
     if (shooter.m_stage5.phase != Stage5Phase::EastsourceBattle) return;
-    if (TickEastsourceBomb(shooter, eastsource)) return;
+    if (TickEastsourceBomb(shooter, eastsource)) {
+        eastsource.motionAge = 0;
+        return;
+    }
 
     const bool leftEngine = eastsource.bossPartHp[BossLeftEngine] > 0;
     const bool rightEngine = eastsource.bossPartHp[BossRightEngine] > 0;
@@ -1093,8 +1103,15 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
     const bool nose = eastsource.bossPartHp[BossNose] > 0;
     const int phase = eastsource.bossPhase;
     const bool pursuitPhase = phase == BossNormalPhase2 || phase == BossSpecialPhase2;
-    const int pursuitCycle = eastsource.age % EastsourcePursuitCycleFrames;
-    const bool fromLeft = (eastsource.age / EastsourcePursuitCycleFrames) % 2 == 0;
+    constexpr int passEndFrame = EastsourcePursuitWarningEndFrame + EastsourcePursuitDamagedPassFrames;
+    const int pursuitPeriod = passEndFrame + shooter.BossVolleyInterval(EastsourcePursuitCycleFrames - passEndFrame);
+    // 段階・武装変更と照射後はいずれも予告の先頭から再開する
+    const unsigned gunMode = 1 + phase * 2 + nose;
+    if (eastsource.randomVolley != gunMode) eastsource.motionAge = 0;
+    eastsource.randomVolley = gunMode;
+    const int gunFrame = eastsource.motionAge++;
+    const int pursuitCycle = gunFrame % pursuitPeriod;
+    const bool fromLeft = (gunFrame / pursuitPeriod) % 2 == 0;
     const bool wing = eastsource.bossPartHp[fromLeft ? BossLeftWing : BossRightWing] > 0;
     const bool engine = eastsource.bossPartHp[fromLeft ? BossLeftEngine : BossRightEngine] > 0;
     if (!rail || !pursuitPhase || !wing) {
@@ -1128,7 +1145,7 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
             eastsource.collisionEnabled = false;
         } else {
             const float progress = SmoothStep(static_cast<float>(pursuitCycle - passEnd + 1) /
-                (EastsourcePursuitCycleFrames - passEnd));
+                (pursuitPeriod - passEnd));
             next = Vector3::Lerp(exit, normal, progress);
             eastsource.collisionEnabled = progress > 0.55f;
         }
@@ -1142,27 +1159,29 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
         const int cycleLength = nose ?
             ShooterStages::Stage5::EastsourceNoseAttackCycleFrames :
             ShooterStages::Stage5::EastsourceDamagedNoseAttackCycleFrames;
-        const int cycle = eastsource.age % cycleLength;
-        const int warningFrames = nose ?
-            ShooterStages::Stage5::EastsourceNoseWarningFrames :
+        const int period = shooter.BossVolleyInterval(cycleLength);
+        const int cycle = gunFrame % period;
+        const int warningFrames = nose ? EastsourceNoseWarningFrames :
             ShooterStages::Stage5::EastsourceDamagedNoseWarningFrames;
         if (cycle == 0) {
             const float error = nose ? 0.0f : std::sin(static_cast<float>(eastsource.age) * 0.37f) * 0.24f;
             eastsource.attackWarningTargetX = shooter.Player().m_playerX + error;
             eastsource.attackWarningTargetY = shooter.Player().m_playerY - error * 0.45f;
-            eastsource.attackWarningFrames = warningFrames;
+            state.eastsourceNoseTarget = {eastsource.attackWarningTargetX, eastsource.attackWarningTargetY};
+            eastsource.attackWarningFrames = warningFrames + 1;
             PlayCue(shooter, ShooterStages::Stage5::BarrageWarning);
         }
         const int shotCount = nose ? ShooterStages::Stage5::EastsourceNoseShotCount :
             ShooterStages::Stage5::EastsourceDamagedNoseShotCount;
         for (int shotIndex = 0; shotIndex < shotCount; ++shotIndex) {
-            if (cycle == warningFrames + shotIndex *
-                ShooterStages::Stage5::EastsourceNoseShotIntervalFrames) {
-                // 健全な機首は予告地点を中心とする3方向連射、破壊後は単発へ弱体化する
-                for (int lane = nose ? -1 : 0; lane <= (nose ? 1 : 0); ++lane) {
+            const int burstFrames = (std::min)(shotCount * EastsourceNoseShotIntervalFrames, period - warningFrames);
+            if (cycle == warningFrames + shotIndex * burstFrames / shotCount) {
+                // 機首が壊れた後は予告地点を狙う列を減らす
+                const int lanes = shooter.BossVolleyCount(nose ? 3 : 1);
+                for (int lane = 0; lane < lanes; ++lane) {
                     SpawnEnemyShotAt(shooter, eastsource.x, eastsource.y, eastsource.z,
-                        eastsource.attackWarningTargetX, eastsource.attackWarningTargetY + lane * 0.18f,
-                        PlayerRailZ, 0.72f);
+                        state.eastsourceNoseTarget.x, state.eastsourceNoseTarget.y + (lane - (lanes - 1) * 0.5f) * 0.16f,
+                        rail ? PlayerRailZ : eastsource.z, 0.72f);
                 }
                 shooter.PlayEnemyShotSound();
             }
@@ -1170,21 +1189,24 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
     }
 
     if (phase == BossSpecialPhase1 || phase == BossSpecialPhase2) {
-        const int cycle = eastsource.age %
-            ShooterStages::Stage5::EastsourceWingBarrageCycleFrames;
-        if (cycle == 14 && eastsource.bossPartHp[BossLeftWing] > 0) {
-            for (int lane = -6; lane <= 6; ++lane) {
-                if (lane == 0) continue;
-                SpawnEnemyShotAt(shooter, eastsource.x - 0.42f, eastsource.y + 0.12f, eastsource.z,
-                    shooter.Player().m_playerX + 0.25f, static_cast<float>(lane) * 0.16f, PlayerRailZ, 0.68f);
+        const int period = shooter.BossVolleyInterval(EastsourceWingBarrageCycleFrames);
+        const int cycle = gunFrame % period;
+        const int half = shooter.BossVolleyCount(6);
+        // 左右それぞれの発射を30フレーム予告し、中央の上下に一定幅の通路を残す
+        for (int side = 0; side < 2; ++side) {
+            if (eastsource.bossPartHp[side ? BossRightWing : BossLeftWing] <= 0) continue;
+            const int offset = side * (period / 2);
+            if (cycle == offset) {
+                shooter.SpawnExplosion(eastsource.x + (side ? 0.42f : -0.42f), eastsource.y, eastsource.z);
+                PlayCue(shooter, BarrageWarning);
             }
-            shooter.PlayEnemyShotSound();
-        }
-        if (cycle == 34 && eastsource.bossPartHp[BossRightWing] > 0) {
-            for (int lane = -6; lane <= 6; ++lane) {
+            if (gunFrame < 30 + offset || (gunFrame - 30) % period != offset) continue;
+            const float sign = side ? 1.0f : -1.0f;
+            for (int lane = -half; lane <= half; ++lane) {
                 if (lane == 0) continue;
-                SpawnEnemyShotAt(shooter, eastsource.x + 0.42f, eastsource.y - 0.12f, eastsource.z,
-                    shooter.Player().m_playerX - 0.25f, static_cast<float>(lane) * 0.16f, PlayerRailZ, 0.68f);
+                const float y = 0.16f + 0.8f * (std::abs(lane) - 1) / (half - 1);
+                SpawnEnemyShotAt(shooter, eastsource.x + sign * 0.42f, eastsource.y - sign * 0.12f, eastsource.z,
+                    shooter.Player().m_playerX - sign * 0.25f, lane < 0 ? -y : y, rail ? PlayerRailZ : eastsource.z, 0.68f);
             }
             shooter.PlayEnemyShotSound();
         }
@@ -1195,7 +1217,8 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
         if (cycle == ShooterStages::Stage5::EastsourcePursuitAimFrame) {
             eastsource.attackWarningTargetX = shooter.Player().m_playerX;
             eastsource.attackWarningTargetY = shooter.Player().m_playerY;
-            eastsource.attackWarningFrames = 30;
+            state.eastsourcePursuitTarget = {eastsource.attackWarningTargetX, eastsource.attackWarningTargetY};
+            eastsource.attackWarningFrames = 31;
         }
         if (cycle >= ShooterStages::Stage5::EastsourcePursuitShotStartFrame &&
             cycle < ShooterStages::Stage5::EastsourcePursuitShotEndFrame) {
@@ -1203,9 +1226,10 @@ void SideScrollingShooter::Stage5Module::TickEastsource(SideScrollingShooter& sh
                 const Vector3 source = EastsourceTransform(shooter, eastsource).position;
                 const float targetZ = shooter.IsRailGameplayActive() ? PlayerRailZ : source.z;
                 // 追撃も上下へ広げ、エンジン破壊後は発射間隔を維持して弱体化する
-                for (int lane = -1; lane <= 1; ++lane) {
+                const int lanes = shooter.BossVolleyCount(3);
+                for (int lane = 0; lane < lanes; ++lane) {
                     SpawnEnemyShotAt(shooter, FromWorldX(source.x), FromWorldY(source.y), source.z,
-                        eastsource.attackWarningTargetX, eastsource.attackWarningTargetY + lane * 0.18f,
+                        state.eastsourcePursuitTarget.x, state.eastsourcePursuitTarget.y + (lane - (lanes - 1) * 0.5f) * 0.16f,
                         targetZ, engine ? 0.82f : 0.58f, true);
                 }
                 shooter.PlayEnemyShotSound();
@@ -1226,28 +1250,27 @@ bool SideScrollingShooter::Stage5Module::TickEastsourceBomb(SideScrollingShooter
     auto& state = shooter.m_stage5;
     const bool rail = shooter.IsRailGameplayActive();
     const int age = boss.age - EastsourceBombStartFrames;
-    const int frame = age >= 0 ? age % EastsourceBombIntervalFrames : -1;
-    const int type = age >= 0 ? age / EastsourceBombIntervalFrames % 3 : -1;
+    // 接近・予告・照射の時間を引いた残りだけを短縮する
+    constexpr int laser = EastsourceLaserApproachFrames + EastsourceLaserWarningFrames + EastsourceLaserActiveFrames;
+    const int period = shooter.BossVolleyInterval(EastsourceBombIntervalFrames);
+    const int laserPeriod = laser + shooter.BossVolleyInterval(EastsourceBombIntervalFrames - laser);
+    const int cycle = age >= 0 ? age % (2 * period + laserPeriod) : -1;
+    const int type = cycle < period ? 0 : cycle < period + laserPeriod ? 1 : 2;
+    const int frame = cycle - (type > 0 ? period : 0) - (type == 2 ? laserPeriod : 0);
     if (state.eastsourceLaserTimer >= 0) ++state.eastsourceLaserTimer;
 
-    // 10発を本体から順に射出し、協力プレイでは狙う機体を交互にする
-    if (type == 0 && frame >= 0 && frame < 10 * BombMissileInterval && frame % BombMissileInterval == 0) {
-        for (int index = 0; index < shooter.ActiveShotCapacity(); ++index) {
-            auto& shot = shooter.m_shots[index];
-            if (shot.active) continue;
-            shot = {};
-            shot.x = boss.x;
-            shot.y = FromWorldY(EastsourceTransform(shooter, boss).position.y) +
-                (frame / BombMissileInterval % 2 == 0 ? 0.12f : -0.12f);
-            shot.z = boss.z;
-            shot.owner = frame / BombMissileInterval % shooter.m_playerCount;
-            shot.vx = rail ? 0.0f : FromWorldX(-EastsourceMissileSpeed);
-            shot.vz = rail ? -EastsourceMissileSpeed : 0.0f;
-            shot.hitRadius = 0.055f;
-            shot.enemy = shot.firedByBoss = shot.active = true;
-            shot.stage2.kind = ShooterStages::Stage2::ShotKind::Funnel;
+    // 難易度別の発数を本体から順に射出し、協力プレイでは狙う機体を交互にする
+    if (type == 0 && frame >= 0 && frame < shooter.BossVolleyCount(10) * BombMissileInterval && frame % BombMissileInterval == 0) {
+        const int missile = frame / BombMissileInterval;
+        const float y = FromWorldY(EastsourceTransform(shooter, boss).position.y) +
+            (missile % 2 == 0 ? 0.12f : -0.12f);
+        if (Shot* shot = shooter.SpawnShotDirect(boss.x, y, boss.z,
+            rail ? 0.0f : FromWorldX(-EastsourceMissileSpeed), 0, rail ? -EastsourceMissileSpeed : 0.0f,
+            true, -1, 0, true)) {
+            shot->owner = missile % shooter.m_playerCount;
+            shot->hitRadius = 0.055f;
+            shot->stage2.kind = ShooterStages::Stage2::ShotKind::Funnel;
             shooter.PlayMissileLaunchSound();
-            break;
         }
     }
     // バリアは時間切れにせず、破壊されるまで機体を保護する
@@ -1290,8 +1313,26 @@ bool SideScrollingShooter::Stage5Module::TickEastsourceBomb(SideScrollingShooter
         PlayCue(shooter, BarrageWarning);
     }
     if (state.eastsourceLaserTimer >= EastsourceLaserWarningFrames + EastsourceLaserActiveFrames) {
+        // 消える照射線の幅内へ速度差を付けて撃ち、線の外側を退避路に残す
+        if (shooter.m_difficulty == Hard || boss.bossPhase == BossSpecialPhase2 ||
+            (shooter.m_difficulty == Normal && boss.bossPhase == BossSpecialPhase1)) {
+            const Vector3 source = EastsourceLaserSource(shooter, boss);
+            const int rays = 2 + shooter.m_difficulty * 3;
+            for (int i = 0; i < rays; ++i) {
+                const float angle = Math::TwoPi * i / rays;
+                const Vector3 target = source + state.eastsourceLaserDirection * 42.0f +
+                    Vector3 {std::cos(angle), std::sin(angle), 0.0f} * 0.9f;
+                if (Shot* shot = SpawnEnemyShotAt(shooter, FromWorldX(source.x), FromWorldY(source.y), source.z,
+                    FromWorldX(target.x), FromWorldY(target.y), target.z,
+                    shooter.m_difficulty == Hard && i % 2 ? 0.92f : 0.68f)) {
+                    shot->shape = 3;
+                    shot->color = 5;
+                    shot->hitRadius = EnemyShotShapes[3].radius;
+                }
+            }
+        }
         state.eastsourceLaserTimer = -1;
-        if (repeatLaser) state.eastsourceLaserRepeatReadyAge = boss.age + EastsourceLaserRepeatCooldownFrames;
+        if (repeatLaser) state.eastsourceLaserRepeatReadyAge = boss.age + shooter.BossVolleyInterval(EastsourceLaserRepeatCooldownFrames);
     }
     if (state.eastsourceLaserTimer < 0) return false;
 
@@ -1303,7 +1344,7 @@ bool SideScrollingShooter::Stage5Module::TickEastsourceBomb(SideScrollingShooter
         shooter.ForEachPlayer([&] {
             Vector3 player = shooter.PlayerWorldPosition();
             if (!rail) player.z = source.z;
-            if (shooter.DistancePointToSegment3D(player, source, end) <= EastsourceLaserRadius + 0.38f)
+            if (shooter.DistancePointToSegment3D(player, source, end) <= EastsourceLaserRadius + PlayerHitRadius3D)
                 shooter.DamagePlayer();
         });
     }
@@ -1452,10 +1493,10 @@ void SideScrollingShooter::Stage5Module::TickSearchlights(SideScrollingShooter& 
         }
 
         const bool illuminated = hasTarget && (tayamaWeakpoints ?
-            Hit3D(player.x, player.y, player.z, 0.38f,
+            Hit3D(player.x, player.y, player.z, PlayerHitRadius3D,
                 ToWorldX(light.beamX), ToWorldY(light.beamY), light.beamZ,
                 SearchlightDetectionRadius * WorldXScale) :
-            Hit(playerX, playerY, 0.055f,
+            Hit(playerX, playerY, PlayerHitRadius2D,
                 light.beamX, light.beamY, SearchlightDetectionRadius));
         if (light.phase == SearchlightPhase::Searching) {
             if (illuminated) {
@@ -2361,7 +2402,7 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
     }
 
     // 待機後、自機の位置と生存部位から撃てる攻撃を直前と異なるように一つ選ぶ
-    if (attack == Attack::None && frame >= Stage5::TayamaDifficultyCooldown(shooter.m_difficulty)) {
+    if (attack == Attack::None && frame >= shooter.BossVolleyInterval(Stage5::TayamaDifficultyCooldown(shooter.m_difficulty))) {
         // 協力プレイでは生存中の自機を順番に狙う
         const Vector3 target = shooter.SelectEnemyShotTarget();
         unsigned eligible = Stage5::TayamaAttackBit(Attack::ArmSpin);
@@ -2425,7 +2466,7 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
         shooter.m_stage5.tayamaStompLeftFoot = leftAvailable &&
             (!rightAvailable || GroundDistanceSquared(left) <= GroundDistanceSquared(right));
         shooter.m_stage5.tayamaStompTimer = 1;
-        shooter.m_stage5.tayamaStompCooldown = Stage5::TayamaStompCooldownFrames;
+        shooter.m_stage5.tayamaStompCooldown = shooter.BossVolleyInterval(Stage5::TayamaStompCooldownFrames - Stage5::TayamaStompSequenceFrames) + Stage5::TayamaStompSequenceFrames;
     } else if (shooter.m_stage5.tayamaStompTimer > 0) {
         ++shooter.m_stage5.tayamaStompTimer;
         if (shooter.m_stage5.tayamaStompTimer == Stage5::TayamaStompImpactFrame) {
@@ -2467,12 +2508,17 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             // 屋上を走る衝撃波と、振り上げ時の高度へ広がる全周弾で低空と現在高度を同時に脅かす
             shooter.m_stage5.tayamaShockwaveTimer = 1;
             shooter.m_stage5.tayamaShockwaveCenter = impact;
-            for (int ray = 0; ray < Stage5::TayamaStompRingBullets; ++ray) {
-                const float angle = static_cast<float>(ray) * Math::TwoPi /
-                    static_cast<float>(Stage5::TayamaStompRingBullets);
-                SpawnEnemyShotAt(shooter, FromWorldX(impact.x), shooter.m_stage5.coreTargetY, impact.z,
-                    FromWorldX(impact.x + std::cos(angle) * 36.0f), shooter.m_stage5.coreTargetY,
-                    impact.z + std::sin(angle) * 36.0f, Stage5::TayamaStompRingBulletSpeed);
+            const int rays = shooter.BossVolleyCount(Stage5::TayamaStompRingBullets);
+            // HARDだけ半拍遅く進む低空の第二リングを足す
+            const int groundRays = shooter.m_difficulty == Hard ? 12 : 0;
+            for (int ray = 0; ray < rays + groundRays; ++ray) {
+                const bool ground = ray >= rays;
+                const float angle = Math::TwoPi * (ground ? (ray - rays + 0.5f) / groundRays :
+                    static_cast<float>(ray) / rays);
+                const float y = ground ? FromWorldY(impact.y + 3) : shooter.m_stage5.coreTargetY;
+                SpawnEnemyShotAt(shooter, FromWorldX(impact.x), y, impact.z,
+                    FromWorldX(impact.x + std::cos(angle) * 36), y, impact.z + std::sin(angle) * 36,
+                    ground ? 0.95f : Stage5::TayamaStompRingBulletSpeed);
             }
             shooter.ShakeScreen(0.34f, 45);
             PlayCue(shooter, Stage5::FinalExplosion);
@@ -2494,7 +2540,10 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             static_cast<int>(GameplayRandom::Range(
                 0.0f, static_cast<float>(std::size(EnemyTypes)))));
         const Vector3 hangar = PartSource(TayamaPartGroup::Hangar, {0.0f, 0.0f, 57.0f});
-        shooter.SpawnEnemy(EnemyTypes[randomIndex], 1.16f,
+        // 倒さずに周回しても護衛弾がボス弾の枠を埋めないようにする
+        const int guards = static_cast<int>(std::count_if(shooter.m_enemies.begin(), shooter.m_enemies.end(),
+            [](const Enemy& enemy) { return enemy.active && enemy.type != Stage::BossEnemy; }));
+        if (guards < 4) shooter.SpawnEnemy(EnemyTypes[randomIndex], 1.16f,
             hangar.x + GameplayRandom::Range(-0.26f, 0.26f), hangar.y, hangar.z);
         shooter.m_stage5.guardSpawnCooldown = Stage5::TayamaHangarSpawnIntervalFrames;
     }
@@ -2527,31 +2576,20 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
         const Vector3 backward = -TayamaModelView::HeadForward(transform);
         const Vector3 right {backward.z, 0.0f, -backward.x};
         bool fired = false;
-        for (int missile = 0; missile < Stage5::TayamaRearMissileCount; ++missile) {
+        const int missiles = shooter.BossVolleyCount(Stage5::TayamaRearMissileCount);
+        const int columns = (missiles + 1) / 2;
+        for (int missile = 0; missile < missiles; ++missile) {
             const Vector3 source = rearWorld +
-                right * (static_cast<float>(missile % 5) - 2.0f) * 1.5f +
-                Vector3 {0.0f, (missile / 5 == 0 ? -1.0f : 1.0f) * 1.4f, 0.0f};
+                right * (static_cast<float>(missile % columns) - (columns - 1) * 0.5f) * 1.5f +
+                Vector3 {0.0f, (missile < columns ? -1.0f : 1.0f) * 1.4f, 0.0f};
             const Vector3 direction = (aim - source).Normalized();
-            for (int shotIndex = 0; shotIndex < shooter.ActiveShotCapacity(); ++shotIndex) {
-                auto& shot = shooter.m_shots[shotIndex];
-                if (shot.active) continue;
-                shot = {};
-                shot.x = FromWorldX(source.x);
-                shot.y = FromWorldY(source.y);
-                shot.z = source.z;
-                shot.transitionSideX = shot.x;
-                shot.transitionSideY = shot.y;
-                shot.vx = FromWorldX(direction.x * Stage5::TayamaRearMissileSpeed);
-                shot.vy = FromWorldY(direction.y * Stage5::TayamaRearMissileSpeed);
-                shot.vz = direction.z * Stage5::TayamaRearMissileSpeed;
-                shot.hitRadius = 0.055f;
-                shot.damage = 2;
-                shot.enemy = true;
-                shot.firedByBoss = true;
-                shot.stage2.kind = ShooterStages::Stage2::ShotKind::Funnel;
-                shot.active = true;
+            const Vector3 velocity = direction * Stage5::TayamaRearMissileSpeed;
+            if (Shot* shot = shooter.SpawnShotDirect(FromWorldX(source.x), FromWorldY(source.y), source.z,
+                FromWorldX(velocity.x), FromWorldY(velocity.y), velocity.z, true, -1, 0, true)) {
+                shot->hitRadius = 0.055f;
+                shot->damage = 2;
+                shot->stage2.kind = ShooterStages::Stage2::ShotKind::Funnel;
                 fired = true;
-                break;
             }
         }
         if (fired) shooter.PlayMissileLaunchSound();
@@ -2568,7 +2606,7 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             if (!TayamaBeamSegment(shooter, transform, side, start, end, radius)) continue;
             shooter.ForEachPlayer([&] {
                 if (shooter.DistancePointToSegment3D(shooter.PlayerWorldPosition(), start, end) <=
-                    radius + 0.38f) shooter.DamagePlayer();
+                    radius + PlayerHitRadius3D) shooter.DamagePlayer();
             });
         }
     }
@@ -2581,23 +2619,33 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
     // 自機方向の平面へ円形に広がる弾を、発射ごとに角度をずらして撃つ
     const auto RingBurst = [&](const Vector3& source, float phase) {
         const Vector3 sourceWorld {ToWorldX(source.x), ToWorldY(source.y), source.z};
-        const int rays = Stage5::TayamaDifficultyRingBullets(shooter.m_difficulty);
+        const int rays = shooter.BossVolleyCount(Stage5::TayamaDifficultyRingBullets(shooter.m_difficulty));
         for (int ray = 0; ray < rays; ++ray) {
             const float angle = phase + static_cast<float>(ray) * Math::TwoPi / static_cast<float>(rays);
             const Vector3 targetWorld = sourceWorld +
                 screenRight * (std::cos(angle) * 36.0f) +
                 Vector3 {0.0f, std::sin(angle) * 36.0f, 0.0f};
-            SpawnEnemyShotAt(shooter, source.x, source.y, source.z,
+            Shot* shot = SpawnEnemyShotAt(shooter, source.x, source.y, source.z,
                 FromWorldX(targetWorld.x), FromWorldY(targetWorld.y),
                 targetWorld.z, 0.60f);
+            // 周回方向に応じた発射面から渦を伸ばし、HARDでは一部を停止後に再照準する
+            if (shot && shooter.m_difficulty != Easy && ray % 3 == 0) {
+                shot->shape = 2;
+                shot->hitRadius = EnemyShotShapes[2].radius;
+                shot->color = 5;
+                shot->scriptSpeed = shot->launchSpeed = 0.60f / ScriptedEnemyBehavior::RailDepthPerSideX;
+                shot->railDirection = (targetWorld - sourceWorld).Normalized() * ScriptedEnemyBehavior::RailDepthPerSideX;
+                shot->style.curve = Math::ToRadians(0.35f);
+                shot->style.reaim = shooter.m_difficulty == Hard && ray % 6 == 0 ? 48 : 0;
+            }
         }
         shooter.PlayEnemyShotSound();
     };
     const bool radarBurst = attack == Attack::RadarBurst && Stage5::IsTayamaVolleyFrame(frame,
-        Stage5::TayamaRadarBurstFireFrame, Stage5::TayamaRadarBurstIntervalFrames,
+        Stage5::TayamaRadarBurstFireFrame, shooter.BossVolleyInterval(Stage5::TayamaRadarBurstIntervalFrames),
         Stage5::TayamaDifficultyVolleys(Stage5::TayamaRadarBurstVolleys, shooter.m_difficulty));
     const bool chestSweep = attack == Attack::ChestSweep && Stage5::IsTayamaVolleyFrame(frame,
-        Stage5::TayamaChestSweepFireFrame, Stage5::TayamaChestSweepIntervalFrames,
+        Stage5::TayamaChestSweepFireFrame, shooter.BossVolleyInterval(Stage5::TayamaChestSweepIntervalFrames),
         Stage5::TayamaDifficultyVolleys(Stage5::TayamaChestSweepVolleys, shooter.m_difficulty));
     if ((radarBurst || chestSweep) && WeakpointAlive(TayamaWeakpoint::FireControlRadar)) {
         const Vector3 radar = PartSource(TayamaPartGroup::FireControlRadar, {0.0f, 0.62f, 56.0f});
@@ -2607,10 +2655,12 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             RingBurst(radar, static_cast<float>(frame) * 0.11f);
         } else {
             shooter.ShakeScreen(0.08f, 12);
-            for (int lane = -4; lane <= 4; ++lane) {
-                const Vector3 target = PlayerTarget(static_cast<float>(lane) * 0.27f, 0.0f);
+            const int count = shooter.BossVolleyCount(9);
+            for (int i = 0; i < count; ++i) {
+                const float lane = 8.0f * i / (count - 1) - 4.0f;
+                const Vector3 target = PlayerTarget(lane * 0.27f, 0.0f);
                 SpawnEnemyShotAt(shooter, radar.x, radar.y, radar.z,
-                    target.x, shooter.m_stage5.coreTargetY, shooter.m_stage5.coreTargetZ, 0.76f);
+                    target.x, target.y, target.z, 0.76f);
             }
             shooter.PlayEnemyShotSound();
         }
@@ -2626,14 +2676,14 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             Muzzle(core, 6.0f);
         }
         if ((frame - Stage5::TayamaCoreCannonChargeFrames) %
-            Stage5::TayamaCoreCannonBurstIntervalFrames == 0) {
+            shooter.BossVolleyInterval(Stage5::TayamaCoreCannonBurstIntervalFrames) == 0) {
             RingBurst(core, static_cast<float>(frame) * 0.07f);
         }
     }
 
     // 生存中の脚部機関から予告地点へ斉射する
     if (attack == Attack::LegVolley && Stage5::IsTayamaVolleyFrame(frame,
-        Stage5::TayamaLegVolleyFireFrame, Stage5::TayamaLegVolleyIntervalFrames,
+        Stage5::TayamaLegVolleyFireFrame, shooter.BossVolleyInterval(Stage5::TayamaLegVolleyIntervalFrames),
         Stage5::TayamaDifficultyVolleys(Stage5::TayamaLegVolleyVolleys, shooter.m_difficulty))) {
         shooter.ShakeScreen(0.10f, 16);
         bool fired = false;
@@ -2645,11 +2695,12 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
                 TayamaPartGroup::LeftLiftEngine : TayamaPartGroup::RightLiftEngine;
             const Vector3 source = PartSource(group, {side * 0.72f, -0.42f, 55.0f});
             Muzzle(source, 2.0f);
-            for (int lane = -2; lane <= 2; ++lane) {
-                const Vector3 target = PlayerTarget(static_cast<float>(lane) * 0.13f, 0.0f);
+            const int count = shooter.BossVolleyCount(5);
+            for (int i = 0; i < count; ++i) {
+                const float lane = 4.0f * i / (count - 1) - 2.0f;
+                const Vector3 target = PlayerTarget(lane * 0.13f, 0.0f);
                 SpawnEnemyShotAt(shooter, source.x, source.y, source.z,
-                    target.x, shooter.m_stage5.coreTargetY,
-                    shooter.m_stage5.coreTargetZ, 0.72f);
+                    target.x, target.y, target.z, 0.72f);
                 fired = true;
             }
         }
@@ -2660,7 +2711,7 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
     if (attack == Attack::CoreBarrage && WeakpointAlive(TayamaWeakpoint::CommandCore)) {
         const Vector3 core = PartSource(TayamaPartGroup::CommandCore, {0.0f, 0.35f, 55.0f});
         if (Stage5::IsTayamaVolleyFrame(frame, Stage5::TayamaCoreSalvoFireFrame,
-            Stage5::TayamaCoreSalvoIntervalFrames, 3)) {
+            shooter.BossVolleyInterval(Stage5::TayamaCoreSalvoIntervalFrames), shooter.BossVolleyCount(3))) {
             shooter.ShakeScreen(0.10f, 14);
             Muzzle(core, 2.5f);
             SpawnEnemyShotAt(shooter, core.x, core.y, core.z,
@@ -2669,8 +2720,9 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             shooter.PlayEnemyShotSound();
         }
         if (frame == Stage5::TayamaCoreRadialFireFrame) {
-            for (int ray = 0; ray < 12; ++ray) {
-                const float angle = static_cast<float>(ray) * Math::TwoPi / 12.0f;
+            const int rays = shooter.BossVolleyCount(12);
+            for (int ray = 0; ray < rays; ++ray) {
+                const float angle = static_cast<float>(ray) * Math::TwoPi / rays;
                 const Vector3 target = PlayerTarget(
                     std::cos(angle) * 0.72f, std::sin(angle) * 0.56f);
                 SpawnEnemyShotAt(shooter, core.x, core.y, core.z,
@@ -2679,8 +2731,10 @@ void SideScrollingShooter::Stage5Module::TickTayama(SideScrollingShooter& shoote
             shooter.PlayEnemyShotSound();
         }
         if (frame == Stage5::TayamaCoreFanFireFrame) {
-            for (int lane = -4; lane <= 4; ++lane) {
-                const Vector3 target = PlayerTarget(static_cast<float>(lane) * 0.22f,
+            const int count = shooter.BossVolleyCount(9);
+            for (int i = 0; i < count; ++i) {
+                const float lane = 8.0f * i / (count - 1) - 4.0f;
+                const Vector3 target = PlayerTarget(lane * 0.22f,
                     -0.52f + std::abs(static_cast<float>(lane)) * 0.10f - FromWorldY(aim.y));
                 SpawnEnemyShotAt(shooter, core.x, core.y, core.z,
                     target.x, target.y, target.z, 0.58f);
@@ -2707,6 +2761,15 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
     // 一つの攻撃が終わってから待機を挟み、直前と異なる攻撃をランダムに選ぶ
     auto& attack = shooter.m_stage5.tayamaDragonAttack;
     auto& attackTimer = shooter.m_stage5.tayamaDragonAttackTimer;
+    // 胴体節の発光前と連射後の休止だけ飛ばし、描画と発射に同じ時計を使う
+    if (attack == ShooterStages::Stage5::TayamaDragonAttack::BodyBarrage) {
+        using namespace ShooterStages::Stage5;
+        const int beat = attackTimer % TayamaDragonBarrageIntervalFrames;
+        const int cut = TayamaDragonBarrageIntervalFrames - shooter.BossVolleyInterval(TayamaDragonBarrageIntervalFrames);
+        const int before = (std::min)(cut, TayamaDragonBarrageFireFrame - TayamaDragonBarrageChargeFrames - 1);
+        if (beat == 1) attackTimer += before;
+        if (beat == TayamaDragonBarrageFireFrame + TayamaDragonBarrageShotsPerSource) attackTimer += cut - before;
+    }
     if (attack != ShooterStages::Stage5::TayamaDragonAttack::None && attackTimer >=
         ShooterStages::Stage5::TayamaDragonAttackDuration(attack)) {
         shooter.m_stage5.previousTayamaDragonAttack = attack;
@@ -2715,7 +2778,7 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
         shooter.m_stage5.headLaserArmed = false;
     }
     if (attack == ShooterStages::Stage5::TayamaDragonAttack::None && attackTimer >=
-        ShooterStages::Stage5::TayamaDragonAttackCooldownFrames) {
+        shooter.BossVolleyInterval(ShooterStages::Stage5::TayamaDragonAttackCooldownFrames)) {
         const int attackCount = static_cast<int>(
             ShooterStages::Stage5::TayamaDragonAttack::Count) - 1;
         int choice = 1 + (std::min)(attackCount - 1, static_cast<int>(
@@ -2880,7 +2943,7 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
                 ShooterStages::Stage5::TayamaHeadLaserLength;
             shooter.ForEachPlayer([&] {
                 if (shooter.DistancePointToSegment3D(shooter.PlayerWorldPosition(), eye, end) <=
-                    ShooterStages::Stage5::TayamaHeadLaserHitRadius + 0.38f) shooter.DamagePlayer();
+                    ShooterStages::Stage5::TayamaHeadLaserHitRadius + PlayerHitRadius3D) shooter.DamagePlayer();
             });
         }
     }
@@ -2891,10 +2954,23 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
         barrageShot >= 0) {
         constexpr std::array<int, ShooterStages::Stage5::TayamaDragonBarrageSourceCount>
             Sources {4, 10, 16, 22};
-        const int volley = shooter.m_stage5.attackTimer /
+        const int volley = attackTimer /
             ShooterStages::Stage5::TayamaDragonBarrageIntervalFrames;
         const Vector3 sourceWorld = TayamaDragonSegmentPosition(shooter,
             Sources[volley % static_cast<int>(std::size(Sources))], railWeight);
+        // 胴体の発光に合わせ、先頭弾の両脇へ異なる曲率の扇を添える
+        if (barrageShot == 0) {
+            using namespace EnemyScript;
+            Enemy origin {};
+            origin.type = Stage::BossEnemy;
+            origin.x = FromWorldX(sourceWorld.x);
+            origin.y = FromWorldY(sourceWorld.y);
+            origin.z = sourceWorld.z;
+            const Command arms[] = {{ShotLook, 0, 2, 5},
+                {ShotStyle, 0, 0, volley % 2 ? 0.35f : -0.35f},
+                {FireFan, 0, static_cast<float>(shooter.BossVolleyCount(ShooterStages::Stage5::TayamaDragonBarrageShotsPerSource) - ShooterStages::Stage5::TayamaDragonBarrageShotsPerSource), 62, 0.022f}};
+            ScriptedEnemyBehavior::FireCommands(shooter, origin, {arms, 3});
+        }
         constexpr int HalfShotCount =
             ShooterStages::Stage5::TayamaDragonBarrageShotsPerSource / 2;
         const float offset = static_cast<float>(barrageShot - HalfShotCount) /
@@ -2909,11 +2985,10 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
     // 旋回中は移動する胴体の節を順に発射元として自機へ撃ち込む
     const int orbitFrame = orbitAttack ? ShooterStages::Stage5::TayamaDragonOrbitFrame(
         attackTimeline) : -1;
+    const int orbitInterval = shooter.BossVolleyInterval(ShooterStages::Stage5::TayamaDragonOrbitShotIntervalFrames);
     if (orbitAttack && ShooterStages::Stage5::IsTayamaDragonOrbitAttacking(
-        attackTimeline) && orbitFrame %
-        ShooterStages::Stage5::TayamaDragonOrbitShotIntervalFrames == 0) {
-        const int sourceIndex = 2 + orbitFrame /
-            ShooterStages::Stage5::TayamaDragonOrbitShotIntervalFrames * 3 %
+        attackTimeline) && orbitFrame % orbitInterval == 0) {
+        const int sourceIndex = 2 + orbitFrame / orbitInterval * 3 %
             (ShooterStages::Stage5::TayamaDragonSegmentCount - 2);
         const Vector3 source = TayamaDragonSegmentPosition(shooter,
             sourceIndex, railWeight);
@@ -2937,7 +3012,7 @@ void SideScrollingShooter::Stage5Module::TickTayamaDragon(
     for (int index = firstHitSegment;
         index < ShooterStages::Stage5::TayamaDragonSegmentCount; ++index) {
         const Vector3 center = TayamaDragonSegmentPosition(shooter, index, railWeight);
-        const float radius = TayamaDragonSegmentRadius(index, railWeight) + 0.38f;
+        const float radius = TayamaDragonSegmentRadius(index, railWeight) + PlayerHitRadius3D;
         shooter.ForEachPlayer([&] {
             const Vector3 position = shooter.PlayerWorldPosition();
             const bool hit = railWeight <= Math::Epsilon ?
@@ -3358,7 +3433,6 @@ void SideScrollingShooter::Stage5Module::RestartCheckpoint(SideScrollingShooter&
     shooter.m_debris = {};
     shooter.m_score = shooter.m_stage5.checkpointScore;
     shooter.m_kills = shooter.m_stage5.checkpointKills;
-    shooter.Player().m_power = shooter.m_stage5.checkpointPower;
     shooter.m_chapterResult = {};
     shooter.m_chapterStartScore = shooter.m_score;
     shooter.m_chapterStartKills = shooter.m_kills;

@@ -196,6 +196,9 @@ public:
      */
     static void FireBossPartBarrage(SideScrollingShooter& shooter, const Enemy& boss);
 
+    /** @brief 砲口から波状弾を撃つ @param shooter ゲーム本体 @param boss 発射元ボス @param mount 砲口のワールド座標 @return なし */
+    static void FireBossWave(SideScrollingShooter& shooter, const Enemy& boss, const Vector3& mount);
+
     /**
      * @brief Stage3小型ミサイルを短時間だけ自機へ旋回させる
      * @param shooter 更新するゲーム本体

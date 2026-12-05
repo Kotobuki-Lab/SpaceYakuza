@@ -51,6 +51,29 @@ struct EnemyScriptTests {
         return std::abs(a - b) < 1e-4f;
     }
 
+    /** @brief 発射時の外観・判定半径と再出現時の初期化を確認する @return なし */
+    static void CheckShotLook() {
+        using namespace EnemyScript;
+        auto game = MakeGame();
+        Game::Enemy enemy {};
+        enemy.x = 1.0f;
+        // 同じフレームに外観を切り替え、各弾が発射時の設定を保持するか確認する
+        constexpr Command shots[] = {{ShotLook, 0, 2, 5}, {FireRing, 0, 1, 0.01f},
+            {ShotLook, 0, 4, 1}, {FireRing, 0, 1, 0.01f}};
+        Behavior::Step(*game, enemy, {shots, 4});
+        // 再利用した敵を初期化し、外観指定なしで炎を撃つ
+        Behavior{}.ConfigureSpawn(*game, enemy, 0, 0, false, 0);
+        Behavior::Step(*game, enemy, {shots + 1, 1});
+        const auto& large = game->m_shots[0];
+        const auto& needle = game->m_shots[1];
+        const auto& flame = game->m_shots[2];
+        assert(CountEnemyShots(*game) == 3);
+        assert(large.shape == 2 && large.color == 5 && Near(large.hitRadius, 0.044f));
+        assert(needle.shape == 4 && needle.color == 1 && Near(needle.hitRadius, 0.009f));
+        assert(flame.shape == 0 && flame.color == 0 && Near(flame.hitRadius, 0.022f));
+        assert(large.hitRadius > flame.hitRadius && flame.hitRadius > needle.hitRadius);
+    }
+
     /** @brief MoveToが指定フレームで目的地へ着き、次のコマンドへ進むことを検証する @return なし */
     static void CheckMoveTo() {
         using namespace EnemyScript;
@@ -121,6 +144,24 @@ struct EnemyScriptTests {
         for (const auto& shot : game->m_shots) {
             if (!shot.active || !shot.enemy) continue;
             assert(Near(shot.vx, -0.02f) && Near(shot.vy, 0.0f));
+        }
+    }
+
+    /** @brief 一周の間の速さと反転時の旋回方向を検証する @return なし */
+    static void CheckCurve() {
+        using namespace EnemyScript;
+        constexpr Command commands[] = {{Move, 0, 0.02f, 0}, {Curve, 64, 360}};
+        auto game = MakeGame();
+        for (bool mirror : {false, true}) {
+            Game::Enemy enemy {};
+            enemy.scriptMirror = mirror;
+            // 途中の速さと四分の一周の向き、一周後の速度を確かめる
+            for (int frame = 1; frame <= 64; ++frame) {
+                Behavior::Step(*game, enemy, {commands, 2});
+                assert(Near(std::hypot(enemy.scriptVX, enemy.scriptVY), 0.02f));
+                if (frame == 16) assert(Near(enemy.scriptVY, mirror ? -0.02f : 0.02f));
+            }
+            assert(Near(enemy.scriptVX, 0.02f) && Near(enemy.scriptVY, 0.0f));
         }
     }
 
@@ -204,11 +245,58 @@ struct EnemyScriptTests {
         int index = 0;
         for (const auto& shot : game->m_shots) {
             if (!shot.active || !shot.enemy) continue;
+            assert(index < std::size(P::Shots));
             const auto& expected = P::Shots[index++];
             assert(close(shot.x, expected[0]) && close(shot.y, expected[1]));
             assert(close(shot.vx, expected[2]) && close(shot.vy, expected[3]));
+            assert(shot.shape == expected[4] && shot.color == expected[5]);
         }
         assert(index == static_cast<int>(std::size(P::Shots)));
+
+        // 停止の最終フレームで自機を動かし、再発射時の標的選択まで検証する
+        int age = 0;
+        for (size_t sample = 0; sample < std::size(P::Ages); ++sample) {
+            while (age < P::Ages[sample]) {
+                if (age == 15) game->Player().m_playerY = P::ReaimPlayerY;
+                game->TickShots();
+                ++age;
+            }
+            // 分裂で空き枠が再利用されても、位置と有効弾数が全て一致する
+            bool used[Game::ShotCapacity] {};
+            int expectedCount = 0;
+            for (const auto& path : P::Positions) {
+                const auto& point = path[sample];
+                if (point[0] == 999.0f) continue;
+                ++expectedCount;
+                const auto it = std::find_if(game->m_shots.begin(), game->m_shots.end(), [&](const auto& shot) {
+                    return shot.active && !used[&shot - game->m_shots.data()] &&
+                        close(shot.x, point[0]) && close(shot.y, point[1]);
+                });
+                assert(it != game->m_shots.end());
+                used[it - game->m_shots.begin()] = true;
+            }
+            assert(CountEnemyShots(*game) == expectedCount);
+        }
+    }
+
+    /** @brief 速度順の段撃ちが上下端で反射し、一度だけ分裂することを確認する @return なし */
+    static void CheckShotMotions() {
+        using namespace EnemyScript;
+        constexpr Command commands[] = {{ShotPattern, 0, 1, 2}, {ShotSplit, 0, 2, 3}, {FireRing, 0, 1, 0.05f, 90}};
+        auto game = MakeGame();
+        Game::Enemy enemy {};
+        enemy.x = 1;
+        enemy.y = Game::Side2DPlayerMaxY - 0.01f;
+        Behavior::Step(*game, enemy, {commands, 3, 1, 0});
+        assert(CountEnemyShots(*game) == 2 && game->m_shots[1].vy > game->m_shots[0].vy);
+        // 初回の反射と分裂後の非再帰性を実フレームで調べる
+        game->TickShots();
+        assert(game->m_shots[0].vy < 0 && game->m_shots[0].y < enemy.y);
+        game->TickShots();
+        assert(CountEnemyShots(*game) == 6);
+        game->TickShots();
+        game->TickShots();
+        assert(CountEnemyShots(*game) == 6);
     }
 
     /** @brief 3Dでは2Dの横移動を奥行きへ読み替え、自機狙い弾が自機を通ることを検証する @return なし */
@@ -243,6 +331,31 @@ struct EnemyScriptTests {
             assert(frames > 0.0f);
             assert(close(shot.x + shot.vx * frames, -0.4f) && close(shot.y + shot.vy * frames, -0.2f));
         }
+
+        // 横揺れの端から発射した輪の4点が同じ奥行きで円を広げる
+        static constexpr Command ringCommands[] = {
+            {Weave, 1, 0.25f, 4.0f}, {Turn, 0, 60.0f}, {FireRing, 0, 4.0f, 0.02f, 30.0f}
+        };
+        const Definition ring {ringCommands, 3};
+        enemy.scriptPc = enemy.scriptCommandAge = 0;
+        Behavior::Step(*game, enemy, ring);
+        assert(close(enemy.x, 0.75f));
+        Behavior::Step(*game, enemy, ring);
+        assert(CountEnemyShots(*game) == 5);
+        const auto* shots = &game->m_shots[1];
+        for (int i = 0; i < 4; ++i) {
+            assert(close(shots[i].x, 0.75f) && shots[i].vz < 0.0f && close(shots[i].vz, shots[0].vz));
+        }
+        assert(close((shots[0].vy - shots[2].vy) * Game::WorldYScale, 0.04f));
+        assert(close((shots[3].vx - shots[1].vx) * Game::WorldXScale, 0.04f));
+
+        // 2DではWeaveを同じフレームで飛ばし、元の角度で輪を撃つ
+        auto side = MakeGame();
+        Game::Enemy sideEnemy {};
+        sideEnemy.x = 1.0f;
+        Behavior::Step(*side, sideEnemy, ring);
+        assert(CountEnemyShots(*side) == 4);
+        assert(close(side->m_shots[0].vx, 0) && close(side->m_shots[0].vy, 0.02f));
     }
 
     /** @brief SpawnEnemyがスクリプト番号を渡し、範囲外の番号でも0番を使うことを検証する @return なし */
@@ -256,12 +369,94 @@ struct EnemyScriptTests {
         assert(spawned != nullptr);
         assert(spawned->type == Game::Stage::ScriptedEnemy);
         assert(spawned->behavior == &Game::ScriptedEnemyBehaviorInstance());
-        Game::Enemy expected;
-        expected.hp = EnemyScript::Scripts[0].hp;
-        game->ApplyDifficultyToEnemyHp(expected);
-        assert(spawned->maxHp == expected.maxHp);
+        assert(spawned->maxHp == EnemyScript::Scripts[0].hp);
         assert(spawned->behavior->Score(*spawned) == EnemyScript::Scripts[0].score);
         assert(spawned->shotInterval == 0);
+    }
+
+    /** @brief 各難易度で道中の敵のHPと狙い弾の移動量、ボスのHPを検証する @return なし */
+    static void CheckRoadDifficulty() {
+        float distances[3] {};
+        for (const auto difficulty : {Easy, Normal, Hard}) {
+            // 同じスクリプトを出現させ、最初の自機狙い弾を撃つまで進める
+            auto game = MakeGame();
+            game->m_difficulty = difficulty;
+            game->m_stage = &Game::Stage1Module::Definition(difficulty);
+            game->SpawnEnemy(Game::Stage::ScriptedEnemy, 2.8f, 0.0f, 0.2f, 60.0f, 0);
+            auto& enemy = game->m_enemies[0];
+            assert(enemy.hp == EnemyScript::Scripts[0].hp && enemy.maxHp == enemy.hp);
+            for (int frame = 0; frame < 120 && !game->m_shots[0].active; ++frame)
+                enemy.behavior->Tick(*game, enemy);
+
+            // 狙い弾の実際の1フレームの移動距離を記録する
+            const auto& shot = game->m_shots[0];
+            assert(shot.active && shot.enemy);
+            const float x = shot.x, y = shot.y;
+            game->TickShots();
+            distances[difficulty] = std::hypot(shot.x - x, shot.y - y);
+
+            // 通常のボス登場処理を通して本体の難易度倍率を確認する
+            const int baseHp = game->m_stage->BossMaxHp();
+            game->StartBossBattle(false);
+            const int percent = difficulty == Easy ? 70 : difficulty == Hard ? 150 : 100;
+            assert(game->m_enemies[0].hp == (baseHp * percent + 50) / 100);
+        }
+        // Normalの実測距離を基準に両難易度の倍率を確認する
+        assert(distances[Normal] > 0.0f);
+        assert(Near(distances[Easy], distances[Normal] * 0.85f));
+        assert(Near(distances[Hard], distances[Normal] * 1.3f));
+    }
+
+    /** @brief 隕石に接触し続けても被弾後30フレームはHPが減らないことを検証する @return なし */
+    static void CheckMeteorDamage() {
+        auto game = MakeGame();
+        auto& meteor = game->m_stage1.meteors[0];
+        meteor.destroyed = false;
+        meteor.scale = 4.0f;
+        auto& enemy = game->m_enemies[0];
+        enemy.active = true;
+        enemy.x = 1.85f;
+        enemy.baseY = 0.55f;
+        enemy.hp = 10;
+
+        // 初回の被弾から無敵時間の終了まで毎フレーム確認する
+        for (int frame = 0; frame <= 31; ++frame) {
+            game->TickEnemies();
+            assert(enemy.active && enemy.hp == (frame <= 30 ? 8 : 6));
+        }
+    }
+
+    /** @brief 自機が破壊した通常の親隕石だけが分裂することを検証する @return なし */
+    static void CheckMeteorSplit() {
+        auto game = MakeGame();
+        auto& meteors = game->m_stage1.meteors;
+        auto& parent = meteors[0];
+        const auto liveCount = [&] {
+            return std::count_if(meteors.begin(), meteors.end(), [](const auto& m) { return !m.destroyed; });
+        };
+
+        // 親と同じ位置を続けて撃ち、破片が一世代で尽きることを確認する
+        parent.destroyed = false;
+        parent.hp = 1;
+        Game::Shot shot {};
+        shot.x = 1.85f;
+        shot.y = 0.55f;
+        shot.damage = 1;
+        for (int expected : {2, 1, 0}) {
+            shot.active = true;
+            assert(Game::Stage1Module::TryDamageTarget(*game, shot));
+            assert(parent.destroyed && liveCount() == expected);
+        }
+
+        // 同じ親をボスに接触させた場合は破片が残らない
+        parent.destroyed = false;
+        parent.hp = 1;
+        auto& boss = game->m_enemies[0];
+        boss.behavior = &Game::BossEnemyBehaviorInstance();
+        boss.x = shot.x;
+        boss.y = shot.y;
+        Game::Stage1Module::HandleBossInteractionAfterTick(*game, boss);
+        assert(liveCount() == 0);
     }
 
     /** @brief 出現回数で編隊が打ち切られ、チャプター境界と上下反転が反映されることを検証する @return なし */
@@ -327,27 +522,53 @@ struct EnemyScriptTests {
         }
     }
 
-    /** @brief Stage1ボスの弾幕がEASYは部位弾幕のみ、NORMALは扇、HARDはさらに全周弾を重ねることを検証する @return なし */
-    static void CheckStage1BossBarrageByDifficulty() {
-        int counts[3] = {};
-        const DifficultyType difficulties[] = {Easy, Normal, Hard};
-        for (int i = 0; i < 3; ++i) {
-            auto game = MakeGame();
-            game->m_difficulty = difficulties[i];
-            game->m_stage = &Game::Stage1Module::Definition(difficulties[i]);
-            Game::Enemy& boss = game->m_enemies[0];
-            game->m_stage->ConfigureBoss(boss, false);
-            game->m_stage->ConfigureBossPartHp(boss);
-            boss.active = true;
-            boss.x = 1.8f;
-            boss.z = Game::ToRailZFromSideX(boss.x);
-            boss.bossPhase = Game::BossNormalPhase1;
-            Game::Stage1Module::FireBossPartBarrage(*game, boss);
-            counts[i] = CountEnemyShots(*game);
+    /** @brief 両視点で最初のボス斉射までの時間と実弾数を難易度順に比較する @return なし */
+    static void CheckBossBarragesByDifficulty() {
+        for (bool rail : {false, true}) for (int stage = 1; stage <= 3; ++stage) {
+            int previousFrames = 1000, previousShots = 0;
+            for (auto difficulty : {Easy, Normal, Hard}) {
+                auto game = MakeGame();
+                game->m_viewMode = rail ? Game::ViewMode::Rail3D : Game::ViewMode::Side2D;
+                game->m_difficulty = difficulty;
+                game->m_stageNumber = stage;
+                game->m_stage = &Game::StageForNumber(stage, difficulty);
+                game->StartBossBattle(false);
+                game->m_bossIntroductionPhase = Game::BossIntroductionPhase::None;
+                auto& boss = game->m_enemies[0];
+                if (rail) game->m_stage->ConfigureBossRailAnchor(boss);
+                else game->m_stage->ConfigureBossSideAnchor(boss);
+
+                // 他の発射周期を混ぜず、予告が終わるフレームの敵弾だけを調べる
+                int frames = 1, warning = 0;
+                while (boss.barrageCooldown != 1 && frames < 150) {
+                    game->TickEnemies();
+                    if (boss.barrageCooldown <= 30 && boss.barrageCooldown > 0) ++warning;
+                    ++frames;
+                }
+                assert(warning == 30 && frames < previousFrames);
+                game->ResetShots();
+                game->TickEnemies();
+                int shots = 0, needles = 0, meteors = 0;
+                for (const auto& shot : game->m_shots) {
+                    if (!shot.active || !shot.enemy) continue;
+                    assert(!shot.roadEnemyShot);
+                    // 甲板の別タイマーで同時に発射した機銃弾だけを除く
+                    if (stage == 3 && !shot.shape && !shot.stage2.delayedEngine) continue;
+                    ++shots;
+                    needles += shot.shape == 4;
+                    meteors += shot.shape == 5;
+                }
+                assert(boss.barrageCooldown == 0 && shots > previousShots);
+                if (stage == 1 && difficulty == Hard) assert(needles == 17 && meteors == 20);
+                // 次の斉射まで同じ間隔が実際に繰り返されることを確かめる
+                for (int frame = 1; frame <= frames; ++frame) {
+                    game->TickEnemies();
+                    assert((boss.barrageCooldown == 0) == (frame == frames));
+                }
+                previousShots = shots;
+                previousFrames = frames;
+            }
         }
-        assert(counts[0] > 0);
-        assert(counts[1] == counts[0] + 5);
-        assert(counts[2] == counts[0] + 7 + 12);
     }
 
     /** @brief 倒しやすい雑魚は小さく、中型機は大きく描かれ、接触判定も同じ倍率になることを検証する @return なし */
@@ -361,8 +582,7 @@ struct EnemyScriptTests {
             const float size = Behavior::SizeFor(enemy);
             const int hp = EnemyScript::Scripts[id].hp;
             // HPが低い雑魚ほど小さく、中型機ほど大きい
-            if (hp <= 10) assert(size < 1.0f);
-            if (hp > 200) assert(size > 1.3f);
+            assert(Near(size, hp == 2 ? 0.8f : hp == 9 ? 1.0f : hp == 24 ? 1.3f : 1.6f));
             assert(Near(behavior.CollisionRadius(enemy), 0.065f * size));
             smallest = (std::min)(smallest, size);
             largest = (std::max)(largest, size);
@@ -373,18 +593,24 @@ struct EnemyScriptTests {
 
 /** @brief 行動スクリプトのチェックを実行する @return 成功時0 */
 int main() {
+    EnemyScriptTests::CheckShotLook();
+    EnemyScriptTests::CheckShotMotions();
     EnemyScriptTests::CheckMoveTo();
     EnemyScriptTests::CheckRepeatAndRing();
     EnemyScriptTests::CheckAimedFan();
+    EnemyScriptTests::CheckCurve();
     EnemyScriptTests::CheckSineAndExit();
     EnemyScriptTests::CheckInstantLoopGuard();
     EnemyScriptTests::CheckVerticalExit();
     EnemyScriptTests::CheckSpawn();
+    EnemyScriptTests::CheckRoadDifficulty();
+    EnemyScriptTests::CheckMeteorDamage();
+    EnemyScriptTests::CheckMeteorSplit();
     EnemyScriptTests::CheckParityWithEditorPreview();
     EnemyScriptTests::CheckRailConversion();
     EnemyScriptTests::CheckSheetCountAndMirror();
     EnemyScriptTests::CheckRevengeOnlyOnHard();
-    EnemyScriptTests::CheckStage1BossBarrageByDifficulty();
+    EnemyScriptTests::CheckBossBarragesByDifficulty();
     EnemyScriptTests::CheckSizeTiers();
     std::puts("EnemyScriptTests passed");
     return 0;

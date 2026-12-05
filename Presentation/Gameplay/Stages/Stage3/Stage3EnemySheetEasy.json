@@ -4,56 +4,44 @@
   "chapterLength": 1200,
   "chapters": [
     {
-      "comment": "海鳥の突撃: 止まった瞬間の自機の位置へ突っ込むので、狙われたら横へ逃げる",
+      "comment": "海鳥の突撃と交互に、水面の列が角度をずらした二重の曲射を残す",
       "rules": [
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 60,
-          "interval": 20,
+          "script": "Snake",
+          "firstFrame": 42,
+          "interval": 14,
+          "count": 12,
           "sideX": 2.6,
-          "railX": -0.5,
-          "y": 0.7,
+          "railX": -0.47,
+          "y": 0.9,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 3
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
           "script": "GullEasy",
-          "firstFrame": 60,
-          "interval": 20,
+          "firstFrame": 52,
+          "interval": 14,
+          "count": 12,
           "sideX": 2.6,
-          "railX": 0.5,
-          "y": -0.7,
+          "railX": 0.47,
+          "y": -0.9,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3,
           "mirror": true
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 320,
-          "interval": 16,
+          "script": "Wake",
+          "firstFrame": 280,
+          "interval": 11,
+          "count": 12,
           "sideX": 2.6,
-          "railX": -0.7,
-          "y": 0.9,
+          "railX": 0.47,
+          "y": -0.76,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3
-        },
-        {
-          "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 320,
-          "interval": 16,
-          "sideX": 2.6,
-          "railX": 0.7,
-          "y": -0.9,
-          "railZ": 60,
-          "randomPosition": false,
-          "count": 3,
           "mirror": true
         },
         {
@@ -68,15 +56,28 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 640,
-          "interval": 14,
+          "script": "Loop",
+          "firstFrame": 584,
+          "interval": 13,
+          "count": 9,
           "sideX": 2.6,
-          "railX": 0,
-          "y": 0,
+          "railX": -0.47,
+          "y": 0.84,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 594,
+          "interval": 12,
+          "count": 8,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.84,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3
+          "mirror": true
         },
         {
           "type": "MissileShooterEnemy",
@@ -90,33 +91,33 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 950,
-          "interval": 20,
+          "script": "Wake",
+          "firstFrame": 910,
+          "interval": 11,
+          "count": 11,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.6,
+          "railX": -0.47,
+          "y": 0.7,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 2
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 950,
-          "interval": 20,
+          "script": "Wake",
+          "firstFrame": 919,
+          "interval": 11,
+          "count": 11,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.6,
+          "railX": 0.47,
+          "y": -0.7,
           "railZ": 60,
           "randomPosition": false,
-          "count": 2,
           "mirror": true
         }
       ]
     },
     {
-      "comment": "漂う回転砲: 上下の2機は逆回り。回転の隙間を追いかけて動く",
+      "comment": "回転砲の軸を避け、突撃の後に左右から迫る曲射の輪をくぐる",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -131,15 +132,28 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 480,
-          "interval": 18,
+          "script": "Snake",
+          "firstFrame": 174,
+          "interval": 10,
+          "count": 15,
           "sideX": 2.6,
-          "railX": -0.4,
-          "y": 0.8,
+          "railX": 0.47,
+          "y": -0.78,
           "railZ": 60,
           "randomPosition": false,
-          "count": 4
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "GullEasy",
+          "firstFrame": 501,
+          "interval": 13,
+          "count": 11,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
@@ -154,20 +168,45 @@
         },
         {
           "type": "ScriptedEnemy",
+          "script": "Loop",
+          "firstFrame": 840,
+          "interval": 14,
+          "count": 8,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.74,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Wake",
+          "firstFrame": 851,
+          "interval": 14,
+          "count": 8,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.74,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
           "script": "SeaRiseEasy",
           "firstFrame": 900,
-          "interval": 30,
+          "interval": 22,
           "sideX": 2.6,
           "railX": 0.3,
           "y": -1.4,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3
+          "count": 4
         }
       ]
     },
     {
-      "comment": "中型機「渦潮」: 二重の回転弾、自機狙いの扇、ゆっくり回る密な輪",
+      "comment": "渦潮の二重輪をくぐり、曲がる護衛の輪と浮上機の散弾をかわす",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -182,40 +221,65 @@
         },
         {
           "type": "ScriptedEnemy",
+          "script": "Snake",
+          "firstFrame": 166,
+          "interval": 11,
+          "count": 11,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.75,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
           "script": "SeaRiseEasy",
           "firstFrame": 520,
-          "interval": 30,
+          "interval": 22,
           "sideX": 2.6,
           "railX": 0.5,
           "y": -1.4,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3
+          "count": 4
         },
         {
           "type": "ScriptedEnemy",
           "script": "GullEasy",
-          "firstFrame": 840,
-          "interval": 20,
+          "firstFrame": 590,
+          "interval": 14,
+          "count": 8,
           "sideX": 2.6,
-          "railX": -0.7,
-          "y": 0.9,
+          "railX": -0.47,
+          "y": 0.88,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 2
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "GullEasy",
-          "firstFrame": 840,
-          "interval": 20,
+          "script": "Loop",
+          "firstFrame": 601,
+          "interval": 14,
+          "count": 8,
           "sideX": 2.6,
-          "railX": 0.7,
-          "y": -0.9,
+          "railX": 0.47,
+          "y": -0.88,
           "railZ": 60,
           "randomPosition": false,
-          "count": 2,
           "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Wake",
+          "firstFrame": 904,
+          "interval": 11,
+          "count": 9,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.56,
+          "railZ": 60,
+          "randomPosition": false
         }
       ]
     }

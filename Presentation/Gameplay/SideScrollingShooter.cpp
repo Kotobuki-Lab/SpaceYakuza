@@ -24,17 +24,6 @@ using SideScrollingShooterShared::BossNameRevealFrames;
 using SideScrollingShooterShared::BossWarningSirenMml;
 
 /**
- * @brief 難易度に応じた道中RESTART後のPowerを取得する
- * @param power RESTART前のPower
- * @param difficulty 選択中の難易度
- * @return 減少後のPower
- */
-constexpr float PowerAfterRestart(float power, DifficultyType difficulty) {
-    const float loss = difficulty == Easy ? 0.01f : (difficulty == Normal ? 0.5f : 1.0f);
-    return power > loss ? power - loss : 0.0f;
-}
-
-/**
  * @brief 音声サンプルの60fps換算再生フレーム数を取得する
  * @param sample 変換する音声サンプル
  * @return 端数を切り上げた再生フレーム数
@@ -87,19 +76,12 @@ constexpr int Stage5Part2ChapterFrames(ShooterStages::Stage5::Phase phase) {
     return 0;
 }
 
-static_assert(PowerAfterRestart(3.25f, Easy) > 3.239f &&
-    PowerAfterRestart(3.25f, Easy) < 3.241f);
-static_assert(PowerAfterRestart(3.25f, Normal) == 2.75f);
-static_assert(PowerAfterRestart(3.25f, Hard) == 2.25f);
-static_assert(PowerAfterRestart(0.5f, Normal) == 0.0f);
-static_assert(PowerAfterRestart(0.5f, Hard) == 0.0f);
 static_assert(PowerAfterDebugIncrease(2.25f, 4.0f) == 3.25f);
 static_assert(PowerAfterDebugIncrease(3.50f, 4.0f) == 4.0f);
 static_assert(EarnsChapterBombBonus(5, 6));
 static_assert(!EarnsChapterBombBonus(4, 5));
 static_assert(!EarnsChapterBombBonus(0, 0));
 static_assert(ScaleHpByPercent(10, 70) == 7);
-static_assert(ScaleHpByPercent(10, 50) == 5);
 static_assert(ScaleHpByPercent(10, 100) == 10);
 static_assert(ScaleHpByPercent(10, 150) == 15);
 static_assert(ScaleHpByPercent(1, 70) == 1);
@@ -166,13 +148,6 @@ constexpr int SideScrollingShooter::ScaleHpForDifficulty(int hp, DifficultyType 
     if (difficulty == Easy) return ScaleHpByPercent(hp, 70);
     if (difficulty == Hard) return ScaleHpByPercent(hp, 150);
     return ScaleHpByPercent(hp, 100);
-}
-
-/** @brief 敵機HPへ難易度倍率を適用する */
-void SideScrollingShooter::ApplyDifficultyToEnemyHp(Enemy& enemy) const {
-    enemy.hp = m_difficulty == Easy ? ScaleHpByPercent(enemy.hp, 50) :
-        ScaleHpForDifficulty(enemy.hp, m_difficulty);
-    enemy.maxHp = enemy.hp;
 }
 
 /** @brief ボス本体と部位HPへ難易度倍率を適用する */
@@ -505,7 +480,6 @@ void SideScrollingShooter::StartFromStage(int stage) {
     // ボスが1体ごとに落とすパワーアイテム1.00個分を到達済みとして渡す
     Player().m_power = static_cast<float>(stage - 1);
     StartDebugCheckpoint(stage, 1, false);
-    m_stage5.checkpointPower = Player().m_power;
 }
 
 void SideScrollingShooter::ProcessInput() {
@@ -718,7 +692,7 @@ void SideScrollingShooter::Tick() {
         const Vector3 playerPosition = PlayerWorldPosition();
         if (!completingRailToSideTransition &&
             StageDispatch::HitsHazard(*this, FromWorldX(playerPosition.x),
-                FromWorldY(playerPosition.y), playerPosition.z, 0.055f)) DamagePlayer();
+                FromWorldY(playerPosition.y), playerPosition.z, PlayerHitRadius2D)) DamagePlayer();
     });
     if (m_playerCount == 1 && Player().m_playerDestructionTimer > 0) return;
     if (!cinematic) ForEachPlayer([&] { TickPlayerWeapons(); });
@@ -1012,6 +986,9 @@ void SideScrollingShooter::InitializeRailObjects() {
             shot.vx = cx * RingSpreadSpeed;
             shot.vy = sy * RingSpreadSpeed * 1.4f;
             shot.vz = -RingShotSpeed;
+            // スクリプト弾は変換した輪の方向で旋回・加減速を続ける
+            if (shot.scriptSpeed >= 0.0f)
+                shot.railDirection = {cx, sy, -ScriptedEnemyBehavior::RailDepthPerSideX};
             continue;
         }
         const float sideVx = shot.vx;
@@ -1104,6 +1081,8 @@ void SideScrollingShooter::InitializeSideObjects() {
                 static_cast<float>(shot.barrageCount - 1) * 0.5f) * 0.075f;
             shot.x = ToSideXFromRailZ(shot.z);
             shot.y = shot.y - sy * Radius + lineOffsetY;
+            // 横視点へ戻る弾列は左向きから運動設定を引き継ぐ
+            if (shot.scriptSpeed >= 0.0f) shot.scriptDirection = Math::TwoPi * 0.5f;
             shot.z = ToRailZFromSideX(shot.x);
             shot.vx = -AimedShotSpeed;
             shot.vy = 0.0f;
@@ -1293,7 +1272,8 @@ void SideScrollingShooter::DamagePlayer() {
         PlayHitSound();
         return;
     }
-    if (m_playerCount == 2) Player().m_power = PowerAfterRestart(Player().m_power, m_difficulty);
+    // 撃破された機体だけが、その時点のPowerの3%を失う
+    Player().m_power *= 0.97f;
 
     // 被弾成立と同時に撃破音声を開始する
     if (m_audio) m_audio->PlayVoice(RandomMomijiDeathVoice());
@@ -1423,7 +1403,7 @@ void SideScrollingShooter::TickTutorial() {
 
     if (m_tutorialStep <= 1) {
         Stage1Module::TickWorld(*this);
-        if (Stage1Module::HitsHazard(*this, Player().m_playerX, Player().m_playerY, PlayerRailZ, 0.055f)) {
+        if (Stage1Module::HitsHazard(*this, Player().m_playerX, Player().m_playerY, PlayerRailZ, PlayerHitRadius2D)) {
             DamagePlayer();
             return;
         }
@@ -1472,8 +1452,6 @@ void SideScrollingShooter::RestartCurrentChapter() {
     // ボス戦中は警報を再生せずBキーと同じ戦闘開始状態へ戻す
     const bool restartBossBattle = m_bossBattle;
     if (restartBossBattle) {
-		// ボス戦のやり直しでは被弾時点のPowerから0.25回復する
-        Player().m_power = (std::min)(MaxPower, Player().m_power + 0.25f);
         // ボス戦のやり直しでは消費したボムを初期数へ戻す
         Player().m_bombCount = InitialBombCount;
         if (!StageDispatch::HandleDebugBossInput(*this)) {
@@ -1484,8 +1462,6 @@ void SideScrollingShooter::RestartCurrentChapter() {
         return;
     }
 
-    // 通常戦では被弾時点のPowerから難易度別の量を失い、0.0未満にはしない
-    Player().m_power = PowerAfterRestart(Player().m_power, m_difficulty);
     if (StageDispatch::TryRestartCheckpoint(*this)) return;
     ++m_chapterRetryCounts[m_chapterNumber - 1];
     ResetShots();

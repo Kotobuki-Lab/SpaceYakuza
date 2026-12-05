@@ -139,7 +139,7 @@ public:
      * @param boss 発射元となるStage 2ボス
      * @return なし
      */
-    static void FireBossPartBarrage(SideScrollingShooter& shooter, const Enemy& boss);
+    static void FireBossPartBarrage(SideScrollingShooter& shooter, Enemy& boss);
 
     /**
      * @brief Stage 2特殊弾を座標加算前に更新する

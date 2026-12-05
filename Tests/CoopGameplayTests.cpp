@@ -251,6 +251,7 @@ struct CoopGameplayTests {
         game.Tick();
         assert(blue.m_playerX > startX && green.m_playerX < startX);
         assert(ShotCount(game, 0) == 3 && ShotCount(game, 1) == 0);
+        assert(blue.m_shotCooldown == 10);
         assert(blue.m_specialShotCooldown == Game::PlayerShotConfigs[Homing].fireIntervalFrames);
         assert(green.m_shotCooldown == 0 && green.m_specialShotCooldown == 0);
 
@@ -636,10 +637,10 @@ struct CoopGameplayTests {
         game.TickShots();
         assert(!shot.active && green.m_playerDestructionTimer == Game::PlayerDestructionWaitFrames);
         assert(blue.m_playerDestructionTimer == 0 && blue.m_power == 2.0f);
-        assert(green.m_power == 2.5f && game.m_frame == 40 && game.Score() == 123);
+        assert(std::abs(green.m_power - 2.91f) < 0.00001f && game.m_frame == 40 && game.Score() == 123);
         game.m_activePlayer = 1;
         game.DamagePlayer();
-        assert(green.m_power == 2.5f);
+        assert(std::abs(green.m_power - 2.91f) < 0.00001f);
         game.m_activePlayer = 0;
 
         // 復活待機中も1Pの操作とステージ時間が進み、2Pは同じ座標へ戻る
@@ -653,13 +654,13 @@ struct CoopGameplayTests {
         assert(game.Score() == 123);
         game.m_activePlayer = 1;
         game.DamagePlayer();
-        assert(green.m_playerDestructionTimer == 0 && green.m_power == 2.5f);
+        assert(green.m_playerDestructionTimer == 0 && std::abs(green.m_power - 2.91f) < 0.00001f);
 
-        // Powerが尽きてもゲームオーバーにならず、両者の復帰を個別に進める
+        // 小数のPowerにも同じ割合を適用し、両者の復帰を個別に進める
         green.m_invincible = 0;
         green.m_power = 0.25f;
         game.DamagePlayer();
-        assert(green.m_power == 0.0f);
+        assert(std::abs(green.m_power - 0.2425f) < 0.00001f);
         game.m_activePlayer = 0;
         blue.m_invincible = 0;
         game.DamagePlayer();
@@ -1203,6 +1204,21 @@ struct CoopGameplayTests {
             game.m_viewToggleCooldown = 100;
             game.Tick();
             assert(!game.m_grazing && game.m_viewToggleCooldown == 99);
+
+            // 通常敵弾と自機の半径を足した境界のすぐ外ではかすり、内側では2Pが被弾する
+            game.m_players[1].m_invincible = 0;
+            for (bool inside : {false, true}) {
+                auto& shot = game.m_shots[0];
+                shot = {};
+                shot.active = shot.enemy = true;
+                shot.x = rail ? Game::FromWorldX(player.x + (inside ? 0.46f : 0.48f)) :
+                    game.m_players[1].m_playerX + (inside ? 0.046f : 0.048f);
+                shot.y = game.m_players[1].m_playerY;
+                shot.z = player.z;
+                game.TickShots();
+                if (!inside) assert(game.m_grazing);
+                assert((game.m_players[1].m_playerDestructionTimer > 0) == inside);
+            }
         }
     }
 };

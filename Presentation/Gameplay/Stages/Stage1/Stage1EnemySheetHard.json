@@ -4,56 +4,68 @@
   "chapterLength": 1000,
   "chapters": [
     {
-      "comment": "妖精の列: 1体ずつ撃つ自機狙い弾を、横に動いてかわす",
+      "comment": "彗星列と反転アーク。加速する狙撃をかわし、最後は中央先行のV字編隊を抜ける",
       "rules": [
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 40,
-          "interval": 14,
+          "script": "Circle",
+          "firstFrame": 36,
+          "interval": 5,
+          "count": 30,
           "sideX": 2.6,
-          "railX": -0.5,
-          "y": 0.7,
+          "railX": -0.47,
+          "y": 0.66,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 5
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
           "script": "ArcHard",
-          "firstFrame": 200,
-          "interval": 14,
+          "firstFrame": 275,
+          "interval": 5,
+          "count": 27,
           "sideX": 2.6,
-          "railX": 0.5,
+          "railX": 0.47,
           "y": -0.7,
           "railZ": 60,
           "randomPosition": false,
-          "count": 5,
           "mirror": true
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 360,
-          "interval": 14,
+          "script": "Comet",
+          "firstFrame": 510,
+          "interval": 5,
+          "count": 20,
           "sideX": 2.6,
-          "railX": -0.3,
-          "y": 0.7,
+          "railX": -0.47,
+          "y": 0.78,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 5
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 380,
-          "interval": 14,
+          "script": "Split",
+          "firstFrame": 517,
+          "interval": 5,
+          "count": 10,
           "sideX": 2.6,
-          "railX": 0.3,
-          "y": -0.7,
+          "railX": 0.47,
+          "y": -0.78,
           "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 517,
+          "interval": 5,
+          "count": 10,
+          "sideX": 2.9,
+          "railX": 0.47,
+          "y": -0.78,
+          "railZ": 61,
           "randomPosition": false,
-          "count": 5,
           "mirror": true
         },
         {
@@ -68,33 +80,45 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 640,
-          "interval": 10,
+          "script": "Comet",
+          "firstFrame": 766,
+          "interval": 5,
+          "count": 9,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.7,
+          "railX": 0,
+          "y": 0,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 6
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
           "script": "ArcHard",
-          "firstFrame": 780,
-          "interval": 10,
+          "firstFrame": 786,
+          "interval": 5,
+          "count": 21,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.7,
+          "railX": -0.47,
+          "y": 0.86,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 792,
+          "interval": 5,
+          "count": 19,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.86,
           "railZ": 60,
           "randomPosition": false,
-          "count": 6,
           "mirror": true
         }
       ]
     },
     {
-      "comment": "止まって扇: 自機を中心にした奇数弾を、少しずれてかわす",
+      "comment": "停止砲の減速扇が一度止まって再照準。上下の護衛が左右から揺れながら迫る",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -132,15 +156,53 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 300,
-          "interval": 14,
+          "script": "Circle",
+          "firstFrame": 140,
+          "interval": 9,
+          "count": 16,
           "sideX": 2.6,
-          "railX": -0.4,
-          "y": 0.7,
+          "railX": -0.47,
+          "y": 0.74,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 149,
+          "interval": 9,
+          "count": 16,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.74,
           "railZ": 60,
           "randomPosition": false,
-          "count": 4
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 382,
+          "interval": 9,
+          "count": 11,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.48,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 382,
+          "interval": 9,
+          "count": 11,
+          "sideX": 3,
+          "railX": 0.47,
+          "y": -0.48,
+          "railZ": 62,
+          "randomPosition": false,
+          "mirror": true
         },
         {
           "type": "HeavyEnemy",
@@ -151,19 +213,6 @@
           "y": 0,
           "railZ": 60,
           "randomPosition": false
-        },
-        {
-          "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 480,
-          "interval": 14,
-          "sideX": 2.6,
-          "railX": 0.4,
-          "y": -0.7,
-          "railZ": 60,
-          "randomPosition": false,
-          "count": 4,
-          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -190,6 +239,31 @@
         },
         {
           "type": "ScriptedEnemy",
+          "script": "Comet",
+          "firstFrame": 660,
+          "interval": 11,
+          "count": 15,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.9,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Comet",
+          "firstFrame": 670,
+          "interval": 11,
+          "count": 14,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.9,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
           "script": "StopFanHard",
           "firstFrame": 760,
           "interval": 0,
@@ -202,19 +276,19 @@
       ]
     },
     {
-      "comment": "うねる列と砲台: 列の波と全周弾の隙間を探す",
+      "comment": "波形列の間から彗星が斜行。奥行きでは横揺れの照準線を横切る",
       "rules": [
         {
           "type": "ScriptedEnemy",
-          "script": "WaveHard",
-          "firstFrame": 30,
-          "interval": 22,
+          "script": "Circle",
+          "firstFrame": 36,
+          "interval": 13,
+          "count": 17,
           "sideX": 2.6,
-          "railX": -0.4,
-          "y": 0.35,
+          "railX": -0.47,
+          "y": 0.44,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 5
+          "randomPosition": false
         },
         {
           "type": "CircleShooterEnemy",
@@ -228,15 +302,15 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "WaveHard",
-          "firstFrame": 330,
-          "interval": 22,
+          "script": "Comet",
+          "firstFrame": 310,
+          "interval": 8,
+          "count": 26,
           "sideX": 2.6,
-          "railX": 0.4,
-          "y": -0.35,
+          "railX": 0.47,
+          "y": -0.6,
           "railZ": 60,
           "randomPosition": false,
-          "count": 5,
           "mirror": true
         },
         {
@@ -251,6 +325,43 @@
         },
         {
           "type": "ScriptedEnemy",
+          "script": "WaveHard",
+          "firstFrame": 540,
+          "interval": 15,
+          "count": 9,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 551,
+          "interval": 15,
+          "count": 5,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 551,
+          "interval": 15,
+          "count": 4,
+          "sideX": 3.125,
+          "railX": 0.47,
+          "y": -0.6,
+          "railZ": 64,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
           "script": "StopFanHard",
           "firstFrame": 650,
           "interval": 0,
@@ -262,33 +373,33 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "WaveHard",
-          "firstFrame": 700,
-          "interval": 20,
+          "script": "Comet",
+          "firstFrame": 805,
+          "interval": 10,
+          "count": 17,
           "sideX": 2.6,
-          "railX": -0.5,
-          "y": 0.35,
+          "railX": -0.47,
+          "y": 0.75,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 3
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "WaveHard",
-          "firstFrame": 710,
-          "interval": 20,
+          "script": "Comet",
+          "firstFrame": 812,
+          "interval": 10,
+          "count": 16,
           "sideX": 2.6,
-          "railX": 0.5,
-          "y": -0.35,
+          "railX": 0.47,
+          "y": -0.75,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3,
           "mirror": true
         }
       ]
     },
     {
-      "comment": "中型機: 回転弾、自機狙いの扇、逆回転の回転弾",
+      "comment": "回転砲の輪を抜けながら左右交互の彗星護衛を狙う",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -303,40 +414,65 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 300,
-          "interval": 16,
+          "script": "Circle",
+          "firstFrame": 155,
+          "interval": 10,
+          "count": 12,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.75,
+          "railX": -0.47,
+          "y": 0.85,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 3
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 450,
-          "interval": 16,
+          "script": "Comet",
+          "firstFrame": 164,
+          "interval": 10,
+          "count": 12,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.75,
+          "railX": 0.47,
+          "y": -0.85,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3,
           "mirror": true
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 600,
-          "interval": 16,
+          "script": "Split",
+          "firstFrame": 445,
+          "interval": 9,
+          "count": 11,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.75,
+          "railX": 0.47,
+          "y": -0.6,
           "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 445,
+          "interval": 9,
+          "count": 11,
+          "sideX": 3,
+          "railX": 0.47,
+          "y": -0.6,
+          "railZ": 62,
           "randomPosition": false,
-          "count": 3
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Comet",
+          "firstFrame": 711,
+          "interval": 8,
+          "count": 23,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.5,
+          "railZ": 60,
+          "randomPosition": false
         },
         {
           "type": "StraightShooterEnemy",
@@ -351,7 +487,7 @@
       ]
     },
     {
-      "comment": "上下2機の中型機: 互いに逆回りの回転弾の中を抜ける",
+      "comment": "双子砲の並行トンネルに上下の彗星列と反転アークが合流する",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -378,27 +514,77 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcHard",
-          "firstFrame": 520,
-          "interval": 14,
+          "script": "Circle",
+          "firstFrame": 165,
+          "interval": 10,
+          "count": 14,
           "sideX": 2.6,
-          "railX": -0.7,
+          "railX": -0.47,
           "y": 0.8,
           "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Comet",
+          "firstFrame": 174,
+          "interval": 10,
+          "count": 14,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.8,
+          "railZ": 60,
           "randomPosition": false,
-          "count": 4
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 482,
+          "interval": 9,
+          "count": 12,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.52,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 482,
+          "interval": 9,
+          "count": 12,
+          "sideX": 3,
+          "railX": -0.47,
+          "y": 0.52,
+          "railZ": 62,
+          "randomPosition": false,
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
           "script": "ArcHard",
-          "firstFrame": 700,
-          "interval": 14,
+          "firstFrame": 710,
+          "interval": 9,
+          "count": 14,
           "sideX": 2.6,
-          "railX": 0.7,
-          "y": -0.8,
+          "railX": -0.47,
+          "y": 0.62,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcHard",
+          "firstFrame": 718,
+          "interval": 10,
+          "count": 13,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.62,
           "railZ": 60,
           "randomPosition": false,
-          "count": 4,
           "mirror": true
         }
       ]

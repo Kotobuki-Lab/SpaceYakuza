@@ -145,7 +145,7 @@ void SideScrollingShooter::TickPlayerWeapons() {
             IsRailGameplayActive() || verticalRoute ? 0.0f : 0.045f,
             verticalRoute ? 0.045f : 0.0f, false,
             -1.0f, -1.0f, 1 + PowerLevel());
-        Player().m_shotCooldown = (std::max)(3, 7 - PowerLevel());
+        Player().m_shotCooldown = (std::max)(6, 10 - PowerLevel());
         PlayShotSound();
     }
     if (Player().m_fire && Player().m_specialShotCooldown == 0) {
@@ -357,17 +357,20 @@ void SideScrollingShooter::TickEnemies() {
             enemy.behavior->Tick(*this, enemy);
         }
 
-        // 巨大障害物へ接触した通常敵はスコアやアイテムを発生させず、その場で破壊する
-        // 壁面警備ドローンは破壊せず、接触中の不透明度だけを変える
+        // 隕石で被弾した敵は続く30フレームの接触判定を省く
         const float boneHitRadius = IsRailGameplayActive() ? enemy.behavior->CollisionRadius3D(enemy) / WorldXScale :
             enemy.behavior->CollisionRadius(enemy);
-        const bool touchesHazard = enemy.type != Stage::BossEnemy &&
+        const bool touchesHazard = enemy.type != Stage::BossEnemy && enemy.age > enemy.meteorImmuneUntilAge &&
             StageDispatch::HitsHazard(*this, enemy.x, enemy.y, enemy.z, boneHitRadius);
         if (enemy.type == Stage::WallSecurityDroneEnemy) {
+            // 壁面警備ドローンは接触中の不透明度だけを変える
             constexpr float FadeStep = 0.5f / 8.0f;
             const float delta = touchesHazard ? -FadeStep : FadeStep;
             enemy.droneWallOpacity = (std::clamp)(enemy.droneWallOpacity + delta, 0.5f, 1.0f);
+        } else if (touchesHazard && m_stageNumber == 1 && (enemy.hp -= 2) > 0) {
+            enemy.meteorImmuneUntilAge = enemy.age + 30;
         } else if (touchesHazard) {
+            // 障害物による撃破ではスコアやアイテムを発生させない
             SpawnExplosion(enemy.x, enemy.y, enemy.z, true);
             SpawnEnemyDebris(enemy);
             enemy.active = false;
@@ -401,17 +404,22 @@ void SideScrollingShooter::TickEnemies() {
                 const Vector3 target {ToWorldX(enemy.attackWarningTargetX),
                     ToWorldY(enemy.attackWarningTargetY), enemy.attackWarningTargetZ};
                 SpawnShot(enemy.x - 0.06f, enemy.y, dxToPlayer / length * shotSpeed,
-                    dyToPlayer / length * shotSpeed, true, enemy.z, enemy.behavior->RailAimedShotSpeed(), 1, &target);
+                    dyToPlayer / length * shotSpeed, true, enemy.z, enemy.behavior->RailAimedShotSpeed(), 1, &target, enemy.type != 2);
                 if (enemy.type == 2) PlayEnemyShotSound();
                 else PlayBossMachineGunSound();
             }
         }
 
         // ボスは通常・特殊フェーズごとの間隔で、未破壊の各部位から弾幕を発射する
-        if (enemy.type == 2 &&
-            !StageDispatch::IsBossSpecialAttackActive(*this, enemy) &&
-            enemy.age % m_stage->BossAttackInterval(static_cast<BossPhase>(enemy.bossPhase)) == 0) {
-            StageDispatch::FireBossPartBarrage(*this, enemy);
+        if (enemy.type == 2 && canUseAimedShot) {
+            const int interval = m_stage->BossAttackInterval(static_cast<BossPhase>(enemy.bossPhase));
+            // 分離後の二つの砲撃を等間隔に並べ、予告に必要な休止を取る
+            const int base = m_stageNumber == 2 && enemy.phase >= 3 ?
+                (std::max)(40, interval * 72 / (interval + 72)) : interval;
+            if (m_stageNumber <= 4 ? BossVolleyDue(enemy, base) : enemy.age % interval == 0)
+                StageDispatch::FireBossPartBarrage(*this, enemy);
+        } else if (enemy.type == 2 && m_stageNumber != 3) {
+            enemy.barrageCooldown = 0;
         }
 
         if (enemy.type != 2 && !IsRailGameplayActive() && enemy.x < -2.6f) enemy.active = false;
@@ -422,9 +430,9 @@ void SideScrollingShooter::TickEnemies() {
             const Vector3 playerPosition = PlayerWorldPosition();
             const float enemyRadius = enemy.behavior->CollisionRadius(enemy);
             const bool playerHit = IsRailGameplayActive() ?
-                Hit3D(playerPosition.x, playerPosition.y, playerPosition.z, 0.42f,
+                Hit3D(playerPosition.x, playerPosition.y, playerPosition.z, PlayerHitRadius3D,
                     ToWorldX(enemy.x), ToWorldY(enemy.y), enemy.z, enemy.behavior->CollisionRadius3D(enemy)) :
-                Hit(Player().m_playerX, Player().m_playerY, 0.055f, enemy.x, enemy.y, enemyRadius);
+                Hit(Player().m_playerX, Player().m_playerY, PlayerHitRadius2D, enemy.x, enemy.y, enemyRadius);
             if (enemy.active && Player().m_invincible == 0 && playerHit) {
                 if (enemy.type != 2) {
                     SpawnExplosion(enemy.x, enemy.y, enemy.z, true);
@@ -452,10 +460,10 @@ void SideScrollingShooter::TickLinkedEnemyLasers() {
                 DistancePointToSegment3D(playerPosition,
                     {ToWorldX(upper.x), ToWorldY(upper.y), upper.z},
                     {ToWorldX(lower.x), ToWorldY(lower.y), lower.z}) <=
-                        LinkedLaserEnemyBehavior::LaserRadius3D() + 0.38f :
+                        LinkedLaserEnemyBehavior::LaserRadius3D() + PlayerHitRadius3D :
                 DistancePointToSegment2D({Player().m_playerX, Player().m_playerY},
                     {upper.x, upper.y}, {lower.x, lower.y}) <=
-                        LinkedLaserEnemyBehavior::LaserRadius2D() + 0.050f;
+                        LinkedLaserEnemyBehavior::LaserRadius2D() + PlayerHitRadius2D;
             if (playerHit) {
                 DamagePlayer();
                 return;
@@ -480,6 +488,9 @@ void SideScrollingShooter::TickShots() {
         shot.active = false;
     };
 
+    // 分裂した子弾は空き枠の位置によらず次フレームから移動する
+    Shot* splitting[ShotCapacity];
+    int splitCount = 0;
     const Vector3 playerPosition = PlayerWorldPosition();
     for (auto& shot : m_shots) {
         if (!shot.active) continue;
@@ -494,9 +505,65 @@ void SideScrollingShooter::TickShots() {
             ForEachPlayer([&] { if (m_activePlayer == shot.owner) UpdateHomingShot(shot); });
         }
 
-        shot.x += shot.vx;
-        shot.y += shot.vy;
-        shot.z += shot.vz;
+        // 道中の敵弾は加速や再照準を解決した後の移動量に難易度倍率を掛ける
+        const float scale = !shot.roadEnemyShot ? 1.0f :
+            m_difficulty == Hard ? 1.3f : m_difficulty == Easy ? 0.85f : 1.0f;
+        // スクリプト弾だけ速度を更新し、再照準では12フレーム停止後の自機位置を使う
+        if (shot.scriptSpeed >= 0.0f) {
+            const bool rail = IsRailGameplayActive();
+            const int age = ++shot.motionAge;
+            if (age == shot.style.splitAfter) splitting[splitCount++] = &shot;
+            const int delay = shot.style.reaim;
+            if (delay > 0 && age > delay && age <= delay + 12) {
+                shot.vx = shot.vy = shot.vz = 0.0f;
+            } else {
+                if (delay > 0 && age == delay + 13) {
+                    const Vector3 target = SelectEnemyShotTarget();
+                    // レール弾は停止地点から現在の標的へ奥行きも含めて向き直る
+                    if (rail) {
+                        const Vector3 delta = target - Vector3 {ToWorldX(shot.x), ToWorldY(shot.y), shot.z};
+                        const float length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+                        if (length > 0.0f) shot.railDirection = delta * (ScriptedEnemyBehavior::RailDepthPerSideX / length);
+                    } else shot.scriptDirection = std::atan2(FromWorldY(target.y) - shot.y, FromWorldX(target.x) - shot.x);
+                    shot.scriptSpeed = shot.launchSpeed;
+                } else {
+                    // 正面のXY平面で旋回し、奥行き方向を保つ
+                    if (rail && shot.style.curve != 0.0f) {
+                        const float c = std::cos(shot.style.curve), s = std::sin(shot.style.curve);
+                        auto& d = shot.railDirection;
+                        d = {c * d.x - s * d.y, s * d.x + c * d.y, d.z};
+                    } else shot.scriptDirection += shot.style.curve;
+                    if (shot.style.accel != 0.0f)
+                        shot.scriptSpeed = std::clamp(shot.scriptSpeed + shot.style.accel, 0.001f, 0.12f);
+                }
+                // 更新した方向と速さをゲーム座標の速度へ戻す
+                if (rail) {
+                    shot.vx = FromWorldX(shot.railDirection.x * shot.scriptSpeed);
+                    shot.vy = FromWorldY(shot.railDirection.y * shot.scriptSpeed);
+                    shot.vz = shot.railDirection.z * shot.scriptSpeed;
+                } else {
+                    shot.vx = std::cos(shot.scriptDirection) * shot.scriptSpeed;
+                    shot.vy = std::sin(shot.scriptDirection) * shot.scriptSpeed;
+                }
+            }
+            // 上下端で超過距離ごと折り返し、ボス弾はレールの方向ベクトルも反転する
+            if (shot.style.bounces && (!rail || !shot.roadEnemyShot)) {
+                const auto bounds = rail ? Vector2 {PlayerRailMinY(), StageDispatch::RailPlayerMaxY(*this)} :
+                    StageDispatch::SidePlayerYRange(*this);
+                const float endY = shot.y + shot.vy * scale;
+                if ((endY >= bounds.y && shot.vy > 0) || (endY <= bounds.x && shot.vy < 0)) {
+                    shot.y = 2 * (shot.vy > 0 ? bounds.y : bounds.x) - shot.y;
+                    shot.vy = -shot.vy;
+                    shot.scriptDirection = -shot.scriptDirection;
+                    shot.railDirection.y = -shot.railDirection.y;
+                    --shot.style.bounces;
+                }
+            }
+        }
+
+        shot.x += shot.vx * scale;
+        shot.y += shot.vy * scale;
+        shot.z += shot.vz * scale;
         // Spreadは実移動距離で減衰し、2D用の疑似奥行きや視点切替の座標変換を加算しない
         if (!shot.enemy && shot.special && shot.playerType == Spread) {
             const float dx = ToWorldX(shot.x - previousX);
@@ -565,10 +632,10 @@ void SideScrollingShooter::TickShots() {
                 const Vector3 playerPosition = PlayerWorldPosition();
                 const bool playerHit = StageDispatch::CanEnemyShotDamagePlayer(*this, shot) &&
                     (IsRailGameplayActive() ?
-                    Hit3D(playerPosition.x, playerPosition.y, playerPosition.z, 0.38f,
+                    Hit3D(playerPosition.x, playerPosition.y, playerPosition.z, PlayerHitRadius3D,
                         ToWorldX(shot.x), ToWorldY(shot.y), shot.z,
                         StageDispatch::EnemyShotHitRadius(*this, shot)) :
-                    Hit(Player().m_playerX, Player().m_playerY, 0.050f, shot.x, shot.y,
+                    Hit(Player().m_playerX, Player().m_playerY, PlayerHitRadius2D, shot.x, shot.y,
                         StageDispatch::EnemyShotHitRadius(*this, shot)));
                 const bool grazed = IsRailGameplayActive() ?
                     Hit3D(playerPosition.x, playerPosition.y, playerPosition.z, 1.18f,
@@ -599,6 +666,36 @@ void SideScrollingShooter::TickShots() {
         }
 
         HitPlayerShotTargets(shot);
+    }
+    // 当たり判定と画面外判定を通過した親だけを子弾の扇に置き換える
+    for (int n = 0; n < splitCount; ++n) {
+        Shot& shot = *splitting[n];
+        if (!shot.active || !shot.style.splitAfter || shot.motionAge != shot.style.splitAfter) continue;
+        const Shot parent = shot;
+        shot.active = false;
+        for (int i = 0; i < parent.style.children; ++i) {
+            const float angle = Math::ToRadians(-20.0f + 40.0f * i / (parent.style.children - 1));
+            Shot* child = SpawnShotDirect(parent.x, parent.y, parent.z, 0, 0, 0, true, i,
+                parent.style.children, parent.firedByBoss);
+            if (!child) break;
+            // 子は現在の速さと外観を継承し、再分裂せずに運動を始める
+            child->style = parent.style;
+            child->style.splitAfter = 0;
+            child->shape = parent.shape;
+            child->color = parent.color;
+            child->hitRadius = parent.hitRadius;
+            child->launchSpeed = parent.scriptSpeed;
+            if (child->style.accel || child->style.curve || child->style.reaim || child->style.bounces)
+                child->scriptSpeed = parent.scriptSpeed;
+            child->scriptDirection = parent.scriptDirection + angle;
+            const auto& d = parent.railDirection;
+            child->railDirection = {d.x * std::cos(angle) - d.z * std::sin(angle), d.y,
+                d.x * std::sin(angle) + d.z * std::cos(angle)};
+            const bool rail = IsRailGameplayActive();
+            child->vx = parent.scriptSpeed * (rail ? FromWorldX(child->railDirection.x) : std::cos(child->scriptDirection));
+            child->vy = parent.scriptSpeed * (rail ? FromWorldY(d.y) : std::sin(child->scriptDirection));
+            child->vz = parent.scriptSpeed * child->railDirection.z;
+        }
     }
     // 全敵弾を処理してから、各ミサイルとレーザーの命中を個別に解決する
     ForEachPlayer([&] {
@@ -647,12 +744,12 @@ bool SideScrollingShooter::HitEnemyModel(const Shot& shot, const Enemy& enemy) c
                 (exiting ? enemy.x : ToSideXFromRailZ(enemy.z));
             visible.x = Math::Lerp(sideX, exiting ? enemy.transitionSideX : enemy.x, blend);
             visible.y = Math::Lerp(entering ? enemy.transitionSideY : enemy.y, enemy.y, blend);
-            visible.z = Math::Lerp(SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f),
+            visible.z = Math::Lerp(SideEnemyZ(enemy.type),
                 exiting ? enemy.transitionRailZ : enemy.z, blend);
             if (enemy.type != 2) visible.y = Math::Lerp(visible.y,
                 (std::max)(visible.y, FromWorldY(StageDispatch::RailGroundY(*this) + 0.32f)), blend);
         } else {
-            visible.z = SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f);
+            visible.z = SideEnemyZ(enemy.type);
         }
         // 2Pの弾でも描画時と同じ1P基準の砲塔姿勢を記録する
         const int owner = m_activePlayer;
@@ -766,11 +863,6 @@ void SideScrollingShooter::HitPlayerShotTargets(Shot& shot) {
                 PlayHitSound();
                 if (bossDefeated) DefeatBoss(enemy);
             }
-            if (enemy.hp <= 0) {
-                DefeatBoss(enemy);
-            } else {
-                m_bossHp = enemy.hp;
-            }
             if (shot.bomb && shot.piercing) continue;
             break;
         }
@@ -794,7 +886,12 @@ void SideScrollingShooter::HitPlayerShotTargets(Shot& shot) {
         SpawnExplosion(shot.bomb ? enemy.x : shot.x, shot.bomb ? enemy.y : shot.y, shot.bomb ? enemy.z : shot.z);
         shot.RegisterHit();
         if (enemy.type == 2) DamageBoss(enemy, damage);
-        if (enemy.type != 2) enemy.hp -= shot.damage;
+        else if (shot.special && shot.playerType == Homing && !shot.bomb) {
+            // 雑魚敵へのホーミング弾は半分の威力とし、半端なダメージは同じ敵の次の命中に繰り越す
+            const int halfUnits = shot.damage + enemy.pendingHomingHalfDamage;
+            enemy.hp -= halfUnits / 2;
+            enemy.pendingHomingHalfDamage = halfUnits % 2 != 0;
+        } else enemy.hp -= shot.damage;
         if (enemy.hp <= 0) {
             if (enemy.type == 2) {
                 DefeatBoss(enemy);
@@ -805,7 +902,7 @@ void SideScrollingShooter::HitPlayerShotTargets(Shot& shot) {
                 ++m_kills;
                 const int score = enemy.behavior->Score(enemy);
                 ++m_chapterResult.enemyDefeatCount;
-                SpawnPowerItem(enemy.x + 0.10f, enemy.y, enemy.z, 0.25f);
+                SpawnPowerItem(enemy.x + 0.10f, enemy.y, enemy.z, RoadEnemyPower[m_difficulty]);
                 SpawnScoreItem(enemy.x - 0.10f, enemy.y, enemy.z, score);
                 // HARDでは撃ち返し弾を持つスクリプト敵が撃破時に自機を狙う（ボムでの撃破は除く）
                 if (m_difficulty == Hard && !shot.bomb && enemy.type == Stage::ScriptedEnemy) {
@@ -953,7 +1050,6 @@ void SideScrollingShooter::SpawnEnemy(int enemyType, float sideX, float railX, f
             enemy.active = true;
             m_stage->ConfigureEnemy(*this, enemy, enemyType, m_frame, m_kills, IsRailGameplayActive());
             enemy.entersWallFromTop = false;
-            ApplyDifficultyToEnemyHp(enemy);
             enemy.railAnchorX = linkRailX;
             enemy.baseX = IsRailGameplayActive() ? linkRailX : (std::max)(sideX, SideEnemyEntryX);
             enemy.x = enemy.baseX;
@@ -979,7 +1075,6 @@ void SideScrollingShooter::SpawnEnemy(int enemyType, float sideX, float railX, f
         enemy.entersWallFromTop = enemy.type == Stage::WallSecurityDroneEnemy &&
             IsRailGameplayActive();
         enemy.droneWallOpacity = 1.0f;
-        ApplyDifficultyToEnemyHp(enemy);
 
         // 初めて画面へ出現した通常敵を永続ギャラリーへ登録する
         switch (enemy.type) {
@@ -1126,7 +1221,7 @@ Vector3 SideScrollingShooter::SelectEnemyShotTarget() {
 }
 
 void SideScrollingShooter::SpawnShot(float x, float y, float vx, float vy, bool enemy,
-    float z, float railSpeed, int damage, const Vector3* target) {
+    float z, float railSpeed, int damage, const Vector3* target, bool roadEnemyShot) {
     const float spawnZ = IsRailGameplayActive() ?
         (z >= 0.0f ? z : PlayerRailDepth() + 2.0f) : ToRailZFromSideX(x);
     if (enemy && !CanSpawnEnemyProjectile(x, y, spawnZ)) return;
@@ -1170,6 +1265,7 @@ void SideScrollingShooter::SpawnShot(float x, float y, float vx, float vy, bool 
             ShooterStages::Stage5::IsPart2RoutePhase(m_stage5.phase)) {
             AimShotGroundward(shot.vx, shot.vy);
         }
+        shot.roadEnemyShot = roadEnemyShot;
         shot.enemy = enemy;
         shot.active = true;
         return;
@@ -1253,15 +1349,16 @@ void SideScrollingShooter::SpawnScoreItem(float x, float y, float z, int value,
  * @param barrageIndex 弾幕内の弾番号
  * @param barrageCount 弾幕の総弾数
  * @param firedByBoss ボスが発射した弾の場合true
- * @return なし
+ * @param eastsourcePursuit 追撃弾の場合true
+ * @return 生成した弾、生成できない場合はnullptr
  */
-void SideScrollingShooter::SpawnShotDirect(float x, float y, float z, float vx, float vy, float vz, bool enemy,
+SideScrollingShooter::Shot* SideScrollingShooter::SpawnShotDirect(float x, float y, float z, float vx, float vy, float vz, bool enemy,
     int barrageIndex, int barrageCount, bool firedByBoss, bool eastsourcePursuit) {
     // 第2形態の包囲射撃だけ自機に近い円周からの発射を許可する
     const bool tayamaDragonOrbit = enemy && firedByBoss && m_stageNumber == 5 &&
         m_stage5.phase == Stage5Phase::TayamaDragonBattle &&
         m_stage5.tayamaDragonAttack == ShooterStages::Stage5::TayamaDragonAttack::Orbit;
-    if (enemy && !tayamaDragonOrbit && !eastsourcePursuit && !CanSpawnEnemyProjectile(x, y, z)) return;
+    if (enemy && !tayamaDragonOrbit && !eastsourcePursuit && !CanSpawnEnemyProjectile(x, y, z)) return nullptr;
 
     Shot* available = nullptr;
     for (int shotIndex = 0; shotIndex < ActiveShotCapacity(); ++shotIndex) {
@@ -1282,7 +1379,7 @@ void SideScrollingShooter::SpawnShotDirect(float x, float y, float z, float vx, 
             }
         }
     }
-    if (!available) return;
+    if (!available) return nullptr;
 
     Shot& shot = *available;
     shot = {};
@@ -1298,10 +1395,12 @@ void SideScrollingShooter::SpawnShotDirect(float x, float y, float z, float vx, 
     shot.barrageIndex = barrageIndex;
     shot.barrageCount = barrageCount;
     shot.enemy = enemy;
+    shot.roadEnemyShot = enemy && !firedByBoss;
     shot.firedByBoss = firedByBoss;
     shot.tayamaDragonOrbit = tayamaDragonOrbit;
     shot.eastsourcePursuit = eastsourcePursuit;
     shot.active = true;
+    return available;
 }
 
 
@@ -1480,7 +1579,7 @@ int SideScrollingShooter::FindShotTarget(const Shot& shot, Vector3& target, cons
         Vector3 position {ToWorldX(enemy.x), ToWorldY(enemy.y), enemy.z};
         // 2Dの誘導先も見えている機体の中心へ合わせる
         if (!IsRailGameplayActive() && !aimCamera) {
-            position.z = SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f);
+            position.z = SideEnemyZ(enemy.type);
             position = ShotModelProjection(shot).TransformPoint(position);
         }
         consider(position, baseId);
@@ -1812,10 +1911,10 @@ void SideScrollingShooter::TickExplosions() {
                 const float depthDistance = std::abs(player.z - explosion.z);
                 const bool playerHit = IsRailGameplayActive() ?
                     depthDistance <= MortarExplosionDepthHitRadius &&
-                        Hit(player.x, player.y, 0.38f,
+                        Hit(player.x, player.y, PlayerHitRadius3D,
                             ToWorldX(explosion.x), ToWorldY(explosion.y),
                             explosion.hitRadius * WorldXScale) :
-                    Hit(Player().m_playerX, Player().m_playerY, 0.050f, explosion.x, explosion.y,
+                    Hit(Player().m_playerX, Player().m_playerY, PlayerHitRadius2D, explosion.x, explosion.y,
                         explosion.hitRadius);
                 if (playerHit) {
                     explosion.damagedPlayerMask |= static_cast<unsigned char>(1 << m_activePlayer);
@@ -1850,7 +1949,7 @@ void SideScrollingShooter::TickDebris() {
                     debris.height * debris.height + debris.depth * debris.depth) * 0.5f;
                 if (Hit3DSegment(previous.x, previous.y, previous.z,
                     debris.x, debris.y, debris.z, debrisRadius,
-                    player.x, player.y, player.z, 0.38f)) {
+                    player.x, player.y, player.z, PlayerHitRadius3D)) {
                     debris.active = false;
                     DamagePlayer();
                     return;
