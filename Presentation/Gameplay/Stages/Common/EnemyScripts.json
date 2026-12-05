@@ -2,9 +2,19 @@
   "scripts": [
     {
       "name": "ArcEasy",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -25,9 +35,19 @@
     },
     {
       "name": "ArcNormal",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -48,10 +68,20 @@
     },
     {
       "name": "ArcHard",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -60,8 +90,8 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 24,
+          "count": 1,
+          "spread": 0,
           "speed": 0.018
         },
         {
@@ -74,9 +104,19 @@
     },
     {
       "name": "StopFanEasy",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -88,8 +128,14 @@
           "frames": 20
         },
         {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 42
+        },
+        {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 30,
           "speed": 0.012
         },
@@ -107,9 +153,19 @@
     },
     {
       "name": "StopFanNormal",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -121,8 +177,14 @@
           "frames": 20
         },
         {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 42
+        },
+        {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.015
         },
@@ -132,7 +194,7 @@
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.019
         },
@@ -150,10 +212,20 @@
     },
     {
       "name": "StopFanHard",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 3,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -165,8 +237,14 @@
           "frames": 15
         },
         {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 42
+        },
+        {
           "op": "FireFan",
-          "count": 7,
+          "count": 3,
           "spread": 50,
           "speed": 0.016
         },
@@ -176,7 +254,7 @@
         },
         {
           "op": "FireFan",
-          "count": 7,
+          "count": 3,
           "spread": 50,
           "speed": 0.021
         },
@@ -186,7 +264,7 @@
         },
         {
           "op": "FireFan",
-          "count": 7,
+          "count": 3,
           "spread": 50,
           "speed": 0.026
         },
@@ -204,7 +282,7 @@
     },
     {
       "name": "WaveEasy",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "commands": [
         {
@@ -218,9 +296,19 @@
     },
     {
       "name": "WaveNormal",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 4
+        },
         {
           "op": "Sine",
           "frames": 90,
@@ -243,10 +331,20 @@
     },
     {
       "name": "WaveHard",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 4
+        },
         {
           "op": "Sine",
           "frames": 90,
@@ -256,7 +354,7 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 2,
           "spread": 20,
           "speed": 0.017
         },
@@ -271,9 +369,14 @@
     },
     {
       "name": "TurretEasy",
-      "hp": 400,
+      "hp": 70,
       "score": 5000,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -296,7 +399,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 24
         },
         {
@@ -309,7 +412,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 3
         },
         {
@@ -322,9 +425,14 @@
     },
     {
       "name": "TurretNormal",
-      "hp": 600,
+      "hp": 70,
       "score": 8000,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -347,7 +455,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 19
         },
         {
@@ -362,7 +470,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 4
         },
         {
@@ -381,7 +489,7 @@
         },
         {
           "op": "Repeat",
-          "target": 8,
+          "target": 9,
           "count": 19
         },
         {
@@ -394,10 +502,15 @@
     },
     {
       "name": "TurretHard",
-      "hp": 600,
+      "hp": 70,
       "score": 10000,
       "revenge": 8,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -426,7 +539,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 15
         },
         {
@@ -441,7 +554,7 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 7,
           "count": 5
         },
         {
@@ -466,7 +579,7 @@
         },
         {
           "op": "Repeat",
-          "target": 9,
+          "target": 10,
           "count": 15
         },
         {
@@ -479,10 +592,15 @@
     },
     {
       "name": "TwinTurretHard",
-      "hp": 400,
+      "hp": 70,
       "score": 8000,
       "revenge": 5,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -505,7 +623,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 29
         },
         {
@@ -520,7 +638,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 3
         },
         {
@@ -533,10 +651,20 @@
     },
     {
       "name": "PincerEasy",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -545,8 +673,8 @@
         },
         {
           "op": "FireFan",
-          "count": 2,
-          "spread": 20,
+          "count": 1,
+          "spread": 0,
           "speed": 0.013
         },
         {
@@ -559,10 +687,20 @@
     },
     {
       "name": "RingDropEasy",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -578,6 +716,17 @@
         {
           "op": "Wait",
           "frames": 30
+        },
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 3
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0.00022,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -599,10 +748,15 @@
     },
     {
       "name": "SweeperEasy",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 0
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -621,7 +775,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 6
         },
         {
@@ -634,10 +788,15 @@
     },
     {
       "name": "SquareCoreEasy",
-      "hp": 500,
+      "hp": 70,
       "score": 6000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -660,7 +819,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 28
         },
         {
@@ -675,7 +834,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 4
         },
         {
@@ -700,7 +859,7 @@
         },
         {
           "op": "Repeat",
-          "target": 8,
+          "target": 9,
           "count": 4
         },
         {
@@ -713,10 +872,20 @@
     },
     {
       "name": "PincerNormal",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -725,7 +894,7 @@
         },
         {
           "op": "FireFan",
-          "count": 4,
+          "count": 2,
           "spread": 30,
           "speed": 0.016
         },
@@ -739,10 +908,20 @@
     },
     {
       "name": "RingDropNormal",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -758,6 +937,17 @@
         {
           "op": "Wait",
           "frames": 30
+        },
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 3
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0.00022,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -779,10 +969,15 @@
     },
     {
       "name": "SweeperNormal",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 0
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -801,7 +996,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 9
         },
         {
@@ -814,10 +1009,15 @@
     },
     {
       "name": "SquareCoreNormal",
-      "hp": 700,
+      "hp": 70,
       "score": 9000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -840,7 +1040,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 40
         },
         {
@@ -855,7 +1055,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 4
         },
         {
@@ -880,7 +1080,7 @@
         },
         {
           "op": "Repeat",
-          "target": 8,
+          "target": 9,
           "count": 4
         },
         {
@@ -893,10 +1093,20 @@
     },
     {
       "name": "PincerHard",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -905,7 +1115,7 @@
         },
         {
           "op": "FireFan",
-          "count": 6,
+          "count": 2,
           "spread": 40,
           "speed": 0.019
         },
@@ -919,10 +1129,20 @@
     },
     {
       "name": "RingDropHard",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 3,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -938,6 +1158,17 @@
         {
           "op": "Wait",
           "frames": 30
+        },
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 3
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0.00022,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -969,10 +1200,15 @@
     },
     {
       "name": "SweeperHard",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 0
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -993,7 +1229,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 11
         },
         {
@@ -1006,10 +1242,15 @@
     },
     {
       "name": "SquareCoreHard",
-      "hp": 700,
+      "hp": 70,
       "score": 12000,
       "revenge": 8,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 3
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -1032,7 +1273,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 50
         },
         {
@@ -1047,7 +1288,7 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 6,
           "count": 4
         },
         {
@@ -1072,7 +1313,7 @@
         },
         {
           "op": "Repeat",
-          "target": 8,
+          "target": 9,
           "count": 4
         },
         {
@@ -1085,7 +1326,7 @@
     },
     {
       "name": "GullEasy",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 0,
       "commands": [
@@ -1108,10 +1349,15 @@
     },
     {
       "name": "SpinnerEasy",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 4
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -1136,7 +1382,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 24
         },
         {
@@ -1149,10 +1395,20 @@
     },
     {
       "name": "SeaRiseEasy",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -1164,9 +1420,9 @@
           "frames": 15
         },
         {
-          "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "op": "FireRandom",
+          "count": 1,
+          "spread": 72,
           "speed": 0.013
         },
         {
@@ -1183,10 +1439,15 @@
     },
     {
       "name": "MaelstromEasy",
-      "hp": 500,
+      "hp": 70,
       "score": 6000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -1215,7 +1476,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 20
         },
         {
@@ -1230,7 +1491,7 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 7,
           "count": 4
         },
         {
@@ -1249,7 +1510,7 @@
         },
         {
           "op": "Repeat",
-          "target": 9,
+          "target": 10,
           "count": 7
         },
         {
@@ -1262,10 +1523,15 @@
     },
     {
       "name": "GullNormal",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 4
+        },
         {
           "op": "Move",
           "frames": 30,
@@ -1289,10 +1555,15 @@
     },
     {
       "name": "SpinnerNormal",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 4
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -1317,7 +1588,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 30
         },
         {
@@ -1330,10 +1601,20 @@
     },
     {
       "name": "SeaRiseNormal",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -1345,9 +1626,9 @@
           "frames": 15
         },
         {
-          "op": "FireFan",
-          "count": 5,
-          "spread": 40,
+          "op": "FireRandom",
+          "count": 2,
+          "spread": 72,
           "speed": 0.016
         },
         {
@@ -1356,7 +1637,7 @@
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.019
         },
@@ -1374,10 +1655,15 @@
     },
     {
       "name": "MaelstromNormal",
-      "hp": 750,
+      "hp": 70,
       "score": 10000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -1406,7 +1692,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 26
         },
         {
@@ -1421,7 +1707,7 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 7,
           "count": 4
         },
         {
@@ -1440,7 +1726,7 @@
         },
         {
           "op": "Repeat",
-          "target": 9,
+          "target": 10,
           "count": 7
         },
         {
@@ -1453,10 +1739,15 @@
     },
     {
       "name": "GullHard",
-      "hp": 8,
+      "hp": 2,
       "score": 100,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 4
+        },
         {
           "op": "Move",
           "frames": 30,
@@ -1469,7 +1760,7 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 2,
           "spread": 20,
           "speed": 0.018
         },
@@ -1482,10 +1773,15 @@
     },
     {
       "name": "SpinnerHard",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 3,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 4
+        },
         {
           "op": "Move",
           "frames": 40,
@@ -1510,7 +1806,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 36
         },
         {
@@ -1523,10 +1819,20 @@
     },
     {
       "name": "SeaRiseHard",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 2,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 45,
@@ -1539,7 +1845,7 @@
         },
         {
           "op": "FireRing",
-          "count": 12,
+          "count": 6,
           "speed": 0.012,
           "angle": 0
         },
@@ -1548,9 +1854,9 @@
           "frames": 30
         },
         {
-          "op": "FireFan",
-          "count": 7,
-          "spread": 40,
+          "op": "FireRandom",
+          "count": 3,
+          "spread": 72,
           "speed": 0.021
         },
         {
@@ -1567,10 +1873,15 @@
     },
     {
       "name": "MaelstromHard",
-      "hp": 750,
+      "hp": 70,
       "score": 13000,
       "revenge": 8,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -1599,7 +1910,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 30
         },
         {
@@ -1614,7 +1925,7 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 7,
           "count": 4
         },
         {
@@ -1633,7 +1944,7 @@
         },
         {
           "op": "Repeat",
-          "target": 9,
+          "target": 10,
           "count": 7
         },
         {
@@ -1646,10 +1957,20 @@
     },
     {
       "name": "GunshipEasy",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -1658,14 +1979,14 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.012
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.016
         },
         {
@@ -1674,14 +1995,14 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.012
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.016
         },
         {
@@ -1698,10 +2019,15 @@
     },
     {
       "name": "StraferEasy",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 25,
@@ -1728,7 +2054,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 12
         },
         {
@@ -1741,10 +2067,20 @@
     },
     {
       "name": "BomberEasy",
-      "hp": 140,
+      "hp": 24,
       "score": 1000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 30,
@@ -1752,14 +2088,14 @@
           "vy": 0
         },
         {
-          "op": "FireFan",
-          "count": 3,
-          "spread": 15,
-          "speed": 0.012
+          "op": "FireRandom",
+          "count": 2,
+          "spread": 64,
+          "speed": 0.014
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.016
         },
@@ -1771,7 +2107,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 3,
           "count": 4
         },
         {
@@ -1784,10 +2120,15 @@
     },
     {
       "name": "InterceptorEasy",
-      "hp": 600,
+      "hp": 70,
       "score": 7000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -1816,7 +2157,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 16
         },
         {
@@ -1837,7 +2178,7 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 7,
           "count": 5
         },
         {
@@ -1856,7 +2197,7 @@
         },
         {
           "op": "Repeat",
-          "target": 10,
+          "target": 11,
           "count": 7
         },
         {
@@ -1869,10 +2210,20 @@
     },
     {
       "name": "GunshipNormal",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -1881,20 +2232,20 @@
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.013
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 3,
-          "spread": 30,
+          "count": 1,
+          "spread": 0,
           "speed": 0.021
         },
         {
@@ -1903,19 +2254,19 @@
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.013
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.021
         },
@@ -1933,10 +2284,15 @@
     },
     {
       "name": "StraferNormal",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 25,
@@ -1963,7 +2319,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 16
         },
         {
@@ -1976,10 +2332,20 @@
     },
     {
       "name": "BomberNormal",
-      "hp": 140,
+      "hp": 24,
       "score": 1000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 30,
@@ -1987,20 +2353,20 @@
           "vy": 0
         },
         {
-          "op": "FireFan",
-          "count": 3,
-          "spread": 15,
-          "speed": 0.013
+          "op": "FireRandom",
+          "count": 2,
+          "spread": 64,
+          "speed": 0.014
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.021
         },
@@ -2012,7 +2378,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 3,
           "count": 5
         },
         {
@@ -2025,10 +2391,15 @@
     },
     {
       "name": "InterceptorNormal",
-      "hp": 850,
+      "hp": 70,
       "score": 11000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -2063,7 +2434,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 20
         },
         {
@@ -2090,7 +2461,7 @@
         },
         {
           "op": "Repeat",
-          "target": 7,
+          "target": 8,
           "count": 5
         },
         {
@@ -2109,7 +2480,7 @@
         },
         {
           "op": "Repeat",
-          "target": 12,
+          "target": 13,
           "count": 7
         },
         {
@@ -2122,10 +2493,20 @@
     },
     {
       "name": "GunshipHard",
-      "hp": 100,
+      "hp": 24,
       "score": 800,
       "revenge": 3,
       "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 0,
+          "stack": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 3,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -2134,25 +2515,25 @@
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.013
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.021
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.025
         },
@@ -2162,25 +2543,25 @@
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.013
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.021
         },
         {
           "op": "FireFan",
-          "count": 5,
+          "count": 2,
           "spread": 40,
           "speed": 0.025
         },
@@ -2198,10 +2579,15 @@
     },
     {
       "name": "StraferHard",
-      "hp": 30,
+      "hp": 9,
       "score": 300,
       "revenge": 1,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 25,
@@ -2234,7 +2620,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 18
         },
         {
@@ -2247,10 +2633,20 @@
     },
     {
       "name": "BomberHard",
-      "hp": 140,
+      "hp": 24,
       "score": 1000,
       "revenge": 5,
       "commands": [
+        {
+          "op": "ShotSplit",
+          "delay": 32,
+          "children": 2
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 1
+        },
         {
           "op": "Move",
           "frames": 30,
@@ -2258,26 +2654,26 @@
           "vy": 0
         },
         {
-          "op": "FireFan",
-          "count": 3,
-          "spread": 15,
-          "speed": 0.013
+          "op": "FireRandom",
+          "count": 2,
+          "spread": 64,
+          "speed": 0.014
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.017
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.021
         },
         {
           "op": "FireFan",
-          "count": 3,
+          "count": 1,
           "spread": 15,
           "speed": 0.025
         },
@@ -2289,7 +2685,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 3,
           "count": 6
         },
         {
@@ -2302,10 +2698,15 @@
     },
     {
       "name": "InterceptorHard",
-      "hp": 850,
+      "hp": 70,
       "score": 14000,
       "revenge": 8,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 2
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -2340,7 +2741,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 24
         },
         {
@@ -2373,7 +2774,7 @@
         },
         {
           "op": "Repeat",
-          "target": 7,
+          "target": 8,
           "count": 5
         },
         {
@@ -2392,7 +2793,7 @@
         },
         {
           "op": "Repeat",
-          "target": 13,
+          "target": 14,
           "count": 7
         },
         {
@@ -2405,10 +2806,15 @@
     },
     {
       "name": "SentinelEasy",
-      "hp": 110,
+      "hp": 24,
       "score": 900,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -2426,9 +2832,9 @@
           "frames": 28
         },
         {
-          "op": "FireFan",
+          "op": "FireRandom",
           "count": 2,
-          "spread": 24,
+          "spread": 82,
           "speed": 0.014
         },
         {
@@ -2447,7 +2853,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 1
         },
         {
@@ -2460,10 +2866,15 @@
     },
     {
       "name": "WardenEasy",
-      "hp": 700,
+      "hp": 70,
       "score": 8000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -2486,8 +2897,19 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 18
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 44
         },
         {
           "op": "FireFan",
@@ -2511,8 +2933,19 @@
         },
         {
           "op": "Repeat",
-          "target": 5,
+          "target": 8,
           "count": 3
+        },
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -2536,7 +2969,7 @@
         },
         {
           "op": "Repeat",
-          "target": 10,
+          "target": 15,
           "count": 3
         },
         {
@@ -2555,7 +2988,7 @@
         },
         {
           "op": "Repeat",
-          "target": 15,
+          "target": 20,
           "count": 18
         },
         {
@@ -2568,10 +3001,15 @@
     },
     {
       "name": "SentinelNormal",
-      "hp": 110,
+      "hp": 24,
       "score": 900,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -2589,9 +3027,9 @@
           "frames": 22
         },
         {
-          "op": "FireFan",
+          "op": "FireRandom",
           "count": 4,
-          "spread": 36,
+          "spread": 82,
           "speed": 0.017
         },
         {
@@ -2610,7 +3048,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 1
         },
         {
@@ -2623,10 +3061,15 @@
     },
     {
       "name": "WardenNormal",
-      "hp": 1000,
+      "hp": 70,
       "score": 13000,
       "revenge": 0,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -2655,8 +3098,19 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 22
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 44
         },
         {
           "op": "FireFan",
@@ -2680,8 +3134,19 @@
         },
         {
           "op": "Repeat",
-          "target": 6,
+          "target": 9,
           "count": 3
+        },
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -2705,7 +3170,7 @@
         },
         {
           "op": "Repeat",
-          "target": 11,
+          "target": 16,
           "count": 3
         },
         {
@@ -2730,7 +3195,7 @@
         },
         {
           "op": "Repeat",
-          "target": 16,
+          "target": 21,
           "count": 22
         },
         {
@@ -2743,10 +3208,15 @@
     },
     {
       "name": "SentinelHard",
-      "hp": 110,
+      "hp": 24,
       "score": 900,
       "revenge": 4,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 50,
@@ -2764,9 +3234,9 @@
           "frames": 18
         },
         {
-          "op": "FireFan",
+          "op": "FireRandom",
           "count": 6,
-          "spread": 48,
+          "spread": 82,
           "speed": 0.019
         },
         {
@@ -2785,7 +3255,7 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
+          "target": 2,
           "count": 1
         },
         {
@@ -2798,10 +3268,15 @@
     },
     {
       "name": "WardenHard",
-      "hp": 1000,
+      "hp": 70,
       "score": 16000,
       "revenge": 10,
       "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
         {
           "op": "Move",
           "frames": 60,
@@ -2810,19 +3285,19 @@
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.011,
           "angle": 0
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.015,
           "angle": 0
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.019,
           "angle": 0
         },
@@ -2836,8 +3311,19 @@
         },
         {
           "op": "Repeat",
-          "target": 1,
-          "count": 26
+          "target": 2,
+          "count": 20
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": -0.00012,
+          "curve": 0,
+          "reaim": 44
         },
         {
           "op": "FireFan",
@@ -2861,8 +3347,19 @@
         },
         {
           "op": "Repeat",
-          "target": 7,
+          "target": 10,
           "count": 3
+        },
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0,
+          "curve": 0,
+          "reaim": 0
         },
         {
           "op": "FireRing",
@@ -2886,24 +3383,24 @@
         },
         {
           "op": "Repeat",
-          "target": 12,
+          "target": 17,
           "count": 3
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.011,
           "angle": 0
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.015,
           "angle": 0
         },
         {
           "op": "FireRing",
-          "count": 6,
+          "count": 5,
           "speed": 0.019,
           "angle": 0
         },
@@ -2917,13 +3414,556 @@
         },
         {
           "op": "Repeat",
-          "target": 17,
-          "count": 26
+          "target": 22,
+          "count": 20
         },
         {
           "op": "Move",
           "frames": 0,
           "vx": -0.008,
+          "vy": 0
+        }
+      ]
+    },
+    {
+      "name": "Comet",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 2
+        },
+        {
+          "op": "Move",
+          "frames": 27,
+          "vx": -0.036,
+          "vy": -0.005
+        },
+        {
+          "op": "Weave",
+          "frames": 23,
+          "amplitude": 0.48,
+          "period": 92
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0.0002,
+          "curve": 0,
+          "reaim": 0
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.009
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.048,
+          "vy": -0.008
+        }
+      ]
+    },
+    {
+      "name": "SandFork",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 2,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 36,
+          "vx": -0.038,
+          "vy": -0.012
+        },
+        {
+          "op": "ShotStyle",
+          "accel": -0.00009,
+          "curve": 0,
+          "reaim": 36
+        },
+        {
+          "op": "FireFan",
+          "count": 2,
+          "spread": 48,
+          "speed": 0.014
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.044,
+          "vy": 0.009
+        }
+      ]
+    },
+    {
+      "name": "Wake",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotPattern",
+          "bounces": 1,
+          "stack": 1
+        },
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 4
+        },
+        {
+          "op": "Move",
+          "frames": 38,
+          "vx": -0.034,
+          "vy": 0.009
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0,
+          "curve": 1.1,
+          "reaim": 0
+        },
+        {
+          "op": "FireRing",
+          "count": 2,
+          "speed": 0.016,
+          "angle": 24
+        },
+        {
+          "op": "Turn",
+          "angle": 36
+        },
+        {
+          "op": "Move",
+          "frames": 14,
+          "vx": -0.028,
+          "vy": 0
+        },
+        {
+          "op": "FireRing",
+          "count": 2,
+          "speed": 0.016,
+          "angle": 24
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.05,
+          "vy": -0.01
+        }
+      ]
+    },
+    {
+      "name": "Slipstream",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 1
+        },
+        {
+          "op": "Move",
+          "frames": 18,
+          "vx": -0.042,
+          "vy": -0.003
+        },
+        {
+          "op": "Weave",
+          "frames": 32,
+          "amplitude": -0.54,
+          "period": 100
+        },
+        {
+          "op": "FireFan",
+          "count": 2,
+          "spread": 54,
+          "speed": 0.018
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.048,
+          "vy": -0.011
+        }
+      ]
+    },
+    {
+      "name": "ForkLightning",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "Move",
+          "frames": 35,
+          "vx": -0.04,
+          "vy": -0.014
+        },
+        {
+          "op": "ShotLook",
+          "shape": 5,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0,
+          "curve": 0,
+          "reaim": 30
+        },
+        {
+          "op": "FireRing",
+          "count": 3,
+          "speed": 0.016,
+          "angle": 20
+        },
+        {
+          "op": "Move",
+          "frames": 16,
+          "vx": -0.036,
+          "vy": -0.005
+        },
+        {
+          "op": "ShotLook",
+          "shape": 4,
+          "color": 5
+        },
+        {
+          "op": "ShotStyle",
+          "accel": 0.00032,
+          "curve": 0,
+          "reaim": 0
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.008
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.048,
+          "vy": -0.008
+        }
+      ]
+    },
+    {
+      "name": "Circle",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 33,
+          "vx": -0.05,
+          "vy": 0
+        },
+        {
+          "op": "Weave",
+          "frames": 12,
+          "amplitude": 0.28,
+          "period": 48
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.035,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 60,
+          "degrees": 360
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.05,
+          "vy": 0
+        }
+      ]
+    },
+    {
+      "name": "Split",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 36,
+          "vx": -0.044,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 16,
+          "degrees": 90
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        }
+      ]
+    },
+    {
+      "name": "UTurn",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 44,
+          "vx": -0.045,
+          "vy": 0
+        },
+        {
+          "op": "Move",
+          "frames": 6,
+          "vx": -0.018,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 18,
+          "degrees": 90
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Curve",
+          "frames": 18,
+          "degrees": 90
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": 0.05,
+          "vy": 0
+        }
+      ]
+    },
+    {
+      "name": "Loop",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 48,
+          "vx": -0.05,
+          "vy": 0
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.028,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 40,
+          "degrees": 180
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Curve",
+          "frames": 40,
+          "degrees": 180
+        },
+        {
+          "op": "Weave",
+          "frames": 12,
+          "amplitude": 0.28,
+          "period": 48
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.045,
+          "vy": -0.009
+        }
+      ]
+    },
+    {
+      "name": "Snake",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 22,
+          "vx": -0.045,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 9,
+          "degrees": 45
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Curve",
+          "frames": 18,
+          "degrees": -90
+        },
+        {
+          "op": "Curve",
+          "frames": 18,
+          "degrees": 90
+        },
+        {
+          "op": "Repeat",
+          "target": 4,
+          "count": 3
+        }
+      ]
+    },
+    {
+      "name": "PassReturn",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 81,
+          "vx": -0.05,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 12,
+          "degrees": 90
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Curve",
+          "frames": 12,
+          "degrees": 90
+        }
+      ]
+    },
+    {
+      "name": "Spiral",
+      "hp": 2,
+      "score": 100,
+      "commands": [
+        {
+          "op": "ShotLook",
+          "shape": 1,
+          "color": 3
+        },
+        {
+          "op": "Move",
+          "frames": 42,
+          "vx": -0.046,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 24,
+          "degrees": 180
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": 0.032,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 24,
+          "degrees": 180
+        },
+        {
+          "op": "FireAimed",
+          "speed": 0.014
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.02,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 24,
+          "degrees": 180
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": 0.012,
+          "vy": 0
+        },
+        {
+          "op": "Curve",
+          "frames": 24,
+          "degrees": 180
+        },
+        {
+          "op": "Weave",
+          "frames": 12,
+          "amplitude": 0.28,
+          "period": 48
+        },
+        {
+          "op": "Move",
+          "frames": 0,
+          "vx": -0.05,
           "vy": 0
         }
       ]

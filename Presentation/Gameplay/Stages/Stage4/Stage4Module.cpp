@@ -1048,12 +1048,12 @@ void SideScrollingShooter::Stage4Module::TickSecondaryGunAttacks(
     // 突進開始フレームも含め、突進中はミサイル以外の副砲を停止する
     const bool rushActive = Stage4EnemySheet::IsRushAttackActive(boss);
     // EASYでは副砲の連射数を減らして回避経路を広げる
-    const int spreadShotCount = shooter.m_difficulty == Easy ? 4 : Stage4SpreadShotCount;
-    const int aimedBurstCount = shooter.m_difficulty == Easy ? 3 : Stage4AimedBurstCount;
-    const int spreadFrame = boss.age % Stage4SpreadAttackInterval;
-    const int aimedFrame = boss.age % Stage4AimedAttackInterval;
-    const int mainAttackInterval = shooter.m_stage->BossAttackInterval(
-        static_cast<BossPhase>(boss.bossPhase));
+    const int spreadShotCount = shooter.BossVolleyCount(shooter.m_difficulty == Easy ? 4 : Stage4SpreadShotCount);
+    const int aimedBurstCount = shooter.BossVolleyCount(shooter.m_difficulty == Easy ? 3 : Stage4AimedBurstCount);
+    const int spreadFrame = boss.age % shooter.BossVolleyInterval(Stage4SpreadAttackInterval);
+    const int aimedFrame = boss.age % shooter.BossVolleyInterval(Stage4AimedAttackInterval);
+    const int mainAttackInterval = shooter.BossVolleyInterval(shooter.m_stage->BossAttackInterval(
+        static_cast<BossPhase>(boss.bossPhase)));
     const bool firesMissile = mainAttackInterval > 0 &&
         boss.age % mainAttackInterval == 0;
     const bool firesSpread = !rushActive &&
@@ -1062,10 +1062,10 @@ void SideScrollingShooter::Stage4Module::TickSecondaryGunAttacks(
             (spreadShotCount - 1) * Stage4SpreadShotInterval &&
         (spreadFrame - Stage4SpreadAttackStartFrame) % Stage4SpreadShotInterval == 0;
     const bool firesAimed = !rushActive &&
-        aimedFrame >= Stage4AimedAttackStartFrame &&
-        aimedFrame <= Stage4AimedAttackStartFrame +
+        aimedFrame >= shooter.BossVolleyInterval(Stage4AimedAttackStartFrame) &&
+        aimedFrame <= shooter.BossVolleyInterval(Stage4AimedAttackStartFrame) +
             (aimedBurstCount - 1) * Stage4AimedShotInterval &&
-        (aimedFrame - Stage4AimedAttackStartFrame) % Stage4AimedShotInterval == 0;
+        (aimedFrame - shooter.BossVolleyInterval(Stage4AimedAttackStartFrame)) % Stage4AimedShotInterval == 0;
     if (!firesMissile && !firesSpread && !firesAimed) return;
 
     const Vector3 player {
@@ -1448,6 +1448,24 @@ void SideScrollingShooter::Stage4Module::SpawnMainCannonball(
         muzzle = Stage4BossModelView::MainWeaponPointWorldPosition(weaponTransform, weaponPose,
             Stage4BossModelView::MainWeaponMuzzleLocalPosition(weaponType, weaponPose));
     }
+    // 装着中の砲口から速度差のある針列、反射壁、分裂弾を順に重ねる
+    const int difficulty = shooter.m_difficulty;
+    if (difficulty == Hard || (difficulty == Normal && boss.bossPhase >= BossSpecialPhase1) ||
+        boss.bossPhase == BossNormalPhase2) {
+        using namespace EnemyScript;
+        const bool mortar = logicalWeapon == Stage4Weapon::SiegeMortar;
+        const bool romance = logicalWeapon == Stage4Weapon::RomanceCannon;
+        Enemy origin {};
+        origin.type = Stage::BossEnemy;
+        origin.x = FromWorldX(muzzle.x);
+        origin.y = FromWorldY(muzzle.y);
+        origin.z = muzzle.z;
+        const Command wall[] = {{ShotLook, 0, romance ? 1.0f : 4.0f, 3},
+            {ShotPattern, 0, mortar ? 1.0f : 0.0f, difficulty == Hard ? 2.0f : 1.0f},
+            {ShotSplit, 0, romance && difficulty == Hard ? 36.0f : 0.0f, 2},
+            {FireFan, 0, static_cast<float>(1 + difficulty * 2), 58, 0.021f}};
+        ScriptedEnemyBehavior::FireCommands(shooter, origin, {wall, 4});
+    }
     if (logicalWeapon == Stage4Weapon::SiegeMortar) {
         SpawnSiegeMortarBarrage(shooter, boss, muzzle, weaponPose);
         ChooseNextSiegeMortarAim(shooter);
@@ -1496,7 +1514,7 @@ void SideScrollingShooter::Stage4Module::SpawnSiegeMortarBarrage(
     SideScrollingShooter& shooter, const Enemy& boss,
     const Vector3& muzzle, const Stage4MainWeaponPose& pose) {
     (void)boss;
-    constexpr float Spread[] = {-2.0f, -1.0f, 0.0f, 1.0f, 2.0f};
+    const int satellites = shooter.BossVolleyCount(shooter.m_difficulty == Easy ? 4 : 6) - 1;
     const bool railMode = shooter.IsRailGameplayActive();
     const Stage4SiegeMortarConfig config = SiegeMortarConfig(railMode);
     const float pitch = (std::clamp)(pose.barrelPitch, config.minPitch, config.maxPitch);
@@ -1514,8 +1532,8 @@ void SideScrollingShooter::Stage4Module::SpawnSiegeMortarBarrage(
     SpawnCannonballShot(shooter, muzzle,
         launchArc(0.0f, config.giantSpeed),
         Stage4GiantCannonballSideRadius, Stage4GiantExplosionRadius, true, true, 3);
-    for (float spread : Spread) {
-        if (shooter.m_difficulty == Easy && std::abs(spread) == 1.0f) continue;
+    for (int i = 0; i < satellites; ++i) {
+        const float spread = -2.0f + 4.0f * i / (satellites - 1);
         SpawnCannonballShot(shooter, muzzle,
             launchArc(spread, config.normalSpeed + std::abs(spread) * 0.025f),
             Stage4CannonballSideRadius, 0.55f, true, true, 2);

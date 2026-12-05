@@ -5,10 +5,61 @@
 #include <memory>
 #include "../Engine/Graphics/Renderer.h"
 #include "../Presentation/Gameplay/SideScrollingShooter.h"
+#include "../Presentation/Gameplay/Stages/Common/StageDefinition.h"
 #include "../Presentation/Gameplay/Stages/Stage5/Stage5Module.h"
 #include "../Presentation/Gameplay/Stages/Stage5/Stage5ModelView.h"
 
 struct OrbitShotTests {
+    /** @brief 榴弾砲、左翼、レーダーの実弾数と連続二斉射の間隔を両視点で比較する @return なし */
+    static void CheckLateBossBarrages() {
+        using Game = SideScrollingShooter;
+        using namespace ShooterStages::Stage5;
+        for (bool rail : {false, true}) for (int sample = 0; sample < 3; ++sample) {
+            int previousCount = 0, previousInterval = 1000;
+            for (auto difficulty : {Easy, Normal, Hard}) {
+                auto game = std::make_unique<Game>();
+                auto& g = *game;
+                g.m_difficulty = difficulty;
+                g.m_stageNumber = sample ? 5 : 4;
+                g.m_stage = &Game::StageForNumber(g.m_stageNumber, difficulty);
+                g.m_viewMode = g.m_nextViewMode = rail ? Game::ViewMode::Rail3D : Game::ViewMode::Side2D;
+                g.StartBossBattle(false);
+                g.m_bossIntroductionPhase = Game::BossIntroductionPhase::None;
+                auto& boss = g.m_enemies[0];
+                boss.bossPhase = Game::BossSpecialPhase1;
+                g.m_stage4.phase = ShooterStages::Stage4::BossPhase::Phase2;
+                g.m_stage4.currentWeapon = ShooterStages::Stage4::MainWeaponType::SiegeMortar;
+                if (sample == 1) boss.bossPartHp[Game::BossRightWing] = 0;
+                g.m_stage5.phase = sample == 2 ? Phase::TayamaFireControl : Phase::EastsourceBattle;
+                g.m_stage5.phaseTimer = 200;
+                g.m_stage5.tayamaAttack = TayamaAttack::RadarBurst;
+                g.m_stage5.headLaserTarget = g.PlayerWorldPosition();
+                for (auto& light : g.m_stage5.searchlights) {
+                    light.phase = Game::SearchlightPhase::Cooldown;
+                    light.timer = 999;
+                }
+                // 他部位の射撃と蓄積弾を除外して同じ発射元だけを数える
+                int first = 0, interval = 0, count = 0;
+                for (int frame = 1; frame <= 360 && !interval; ++frame) {
+                    g.ResetShots();
+                    if (sample == 2) Game::Stage5Module::TickTayama(g);
+                    else g.TickEnemies();
+                    count = 0;
+                    for (const auto& shot : g.m_shots) {
+                        if (shot.active && shot.enemy && (sample ||
+                            shot.stage4.kind == ShooterStages::Stage4::ShotKind::Cannonball)) ++count;
+                    }
+                    if (!count) continue;
+                    if (first) interval = frame - first;
+                    else first = frame;
+                }
+                assert(first >= 30 && interval > 0 && interval < previousInterval && count > previousCount);
+                previousInterval = interval;
+                previousCount = count;
+            }
+        }
+    }
+
     /** @brief 龍の突進終了時に頭部と全身の装甲が画面外へ抜けることを検証する @return なし */
     static void CheckDragonRush() {
         using Game = SideScrollingShooter;
@@ -306,7 +357,7 @@ struct OrbitShotTests {
                     if (current != Attack::None) {
                         ++seen[static_cast<std::size_t>(current)];
                         assert(current != g.m_stage5.previousTayamaAttack);
-                        assert(previousFrame + 1 >= ShooterStages::Stage5::TayamaDifficultyCooldown(g.m_difficulty));
+                        assert(previousFrame + 1 >= g.BossVolleyInterval(ShooterStages::Stage5::TayamaDifficultyCooldown(g.m_difficulty)));
                         lockedX = g.m_stage5.coreTargetX;
                     }
                 } else {
@@ -458,11 +509,11 @@ struct OrbitShotTests {
             for (const auto& shot : g.m_shots) if (shot.active) ++count;
             return count;
         };
-        assert(CountShots(Easy, Attack::RadarBurst) == 12 * 2);
-        assert(CountShots(Normal, Attack::RadarBurst) == 16 * 3);
-        assert(CountShots(Hard, Attack::RadarBurst) == 24 * 4);
-        assert(CountShots(Easy, Attack::ChestSweep) == 9 * 2);
-        assert(CountShots(Hard, Attack::ChestSweep) == 9 * 4);
+        assert(CountShots(Easy, Attack::RadarBurst) == 13 * 2);
+        assert(CountShots(Normal, Attack::RadarBurst) == 21 * 3);
+        assert(CountShots(Hard, Attack::RadarBurst) == 38 * 4);
+        assert(CountShots(Easy, Attack::ChestSweep) == 10 * 2);
+        assert(CountShots(Hard, Attack::ChestSweep) == 14 * 4);
 
         // 協力プレイでは攻撃ごとに標的の自機が入れ替わる
         g.m_difficulty = Normal;
@@ -543,7 +594,9 @@ struct OrbitShotTests {
         // 再開は最終段階の開始時点へ戻し、以降に壊した部位だけ復元する
         Part(Weakpoint::RightSearchlight).destroyed = true;
         Part(Weakpoint::CommandCore).hp = 1;
+        g.Player().m_power = 2.91f;
         Game::Stage5Module::RestartCheckpoint(g);
+        assert(g.Player().m_power == 2.91f);
         assert(!g.m_stage5.tayamaStageShifted);
         assert(g.m_stage5.phase == Phase::TayamaCommandCore);
         assert(g.m_stage5.tayamaHp == maxHp / 3);
@@ -569,6 +622,7 @@ int main(int argc, char** argv) {
     (void)argv;
     OrbitShotTests::RunStomp();
     if (argc > 1) return 0;
+    OrbitShotTests::CheckLateBossBarrages();
     OrbitShotTests::RunAttackSequence();
     OrbitShotTests::RunStageProgress();
     OrbitShotTests::RunBeams();

@@ -114,7 +114,7 @@
 <script src="StageSheetGenerator.js"></script>
 <script>
 "use strict";
-const { EnemyTypes, Difficulties, CommandSpecs, GenerateScripts, GenerateSheet, SimulateScript } = window.StageSheetGenerator;
+const { EnemyTypes, Difficulties, CommandSpecs, GenerateScripts, GenerateSheet, SimulateScript, ShotPosition } = window.StageSheetGenerator;
 
 // 敵の種類の表示名（JSONにはStage::EnemyTypeの名前で保存する）
 const EnemyLabels = {
@@ -137,11 +137,26 @@ const Commands = {
     Wait: { label: "その場で待つ", defaults: { frames: 30 }, describe: (c) => `${c.frames}F止まって待つ` },
     Aim: { label: "自機へ向かって進む", defaults: { frames: 60, speed: 0.015 },
         describe: (c) => `開始時の自機の方向へ、${c.frames}Fの間 速さ${c.speed}で進む` },
+    Curve: { label: "速度を保って旋回", defaults: { frames: 60, degrees: 180 },
+        describe: (c) => `${c.frames}Fで進行方向を合計${c.degrees}°回す（上下反転で逆回り）` },
+    Weave: { label: "3Dで左右に波打つ", defaults: { frames: 120, amplitude: 0.3, period: 60 },
+        describe: (c) => `${c.frames}Fの間、左右に振れ幅${c.amplitude}・${c.period}Fで1往復（2Dでは読み飛ばす）` },
     Sine: { label: "波打ちながら進む", defaults: { frames: 120, vx: -0.01, amplitude: 0.3, period: 60 },
         describe: (c) => `${c.frames}Fの間、横${c.vx}ずつ進みながら上下に振れ幅${c.amplitude}・${c.period}Fで1往復` },
     FireAimed: { label: "自機を狙って1発撃つ", defaults: { speed: 0.02 }, describe: (c) => `自機を狙って速さ${c.speed}の弾を1発` },
     FireFan: { label: "自機へ扇状に撃つ", defaults: { count: 3, spread: 30, speed: 0.018 },
         describe: (c) => `自機の方向を中心に${c.spread}°の扇へ${c.count}発（速さ${c.speed}）` },
+    ShotLook: { label: "以降の弾の形と色を設定", defaults: { shape: 0, color: 0 },
+        describe: (c) => `以降の弾は${["炎","小玉","大玉","米粒","針","輪"][c.shape]}・${["炎","深紅","緋","朱","薔薇","葡萄"][c.color]}` },
+    ShotSplit: { label: "時間差で扇状に分裂", defaults: { delay: 32, children: 3 },
+        describe: (c) => c.delay ? `${c.delay}F後に親が消え、40°の扇へ${c.children}発（子は再分裂しない）` : "分裂を解除" },
+    ShotPattern: { label: "上下反射と段撃ち", defaults: { bounces: 1, stack: 2 },
+        describe: (c) => `2Dの上下端で${c.bounces}回反射（3Dは反射なし）、各方向に${c.stack}段（初速の20%ずつ増速）` },
+    ShotStyle: { label: "以降の弾の動きを設定", defaults: { accel: 0, curve: 2, reaim: 0 },
+        describe: (c) => `毎F 加速度${c.accel}・旋回${c.curve}°（加減速時の速さ0.001～0.12）` +
+            (c.reaim ? `、${c.reaim}F後に12F停止してその時の自機へ発射時の速さで再発射` : "、再照準なし") + "（全て0で解除）" },
+    FireRandom: { label: "自機へ散弾を撃つ", defaults: { count: 5, spread: 60, speed: 0.018 },
+        describe: (c) => `自機方向の${c.spread}°内に${c.count}発を散らす（速さ${c.speed}の±25%）` },
     FireRing: { label: "全方向へ撃つ", defaults: { count: 8, speed: 0.012, angle: 0 },
         describe: (c) => `${c.count}発を全方向へ（速さ${c.speed}、1発目は${c.angle}°）` },
     Turn: { label: "全方向弾の向きを回す", defaults: { angle: 15 },
@@ -150,10 +165,13 @@ const Commands = {
         describe: (c) => `#${c.target}へ戻ってやり直す（${c.count ? `あと${c.count}回` : "無限に"}）` }
 };
 // コマンド引数の表示名
-const ArgLabels = { frames: "時間F", vx: "横速度", vy: "縦速度", x: "目標X", y: "目標Y", speed: "速さ",
+const ArgLabels = { degrees: "合計旋回角°", frames: "時間F", vx: "横速度", vy: "縦速度", x: "目標X", y: "目標Y", speed: "速さ",
+    shape: "形 (0炎/1小玉/2大玉/3米粒/4針/5輪)", color: "色 (0炎/1深紅/2緋/3朱/4薔薇/5葡萄)",
+    delay: "分裂までのF (0で解除)", children: "子弾数", bounces: "反射回数", stack: "段数",
+    accel: "加速度/F", curve: "旋回角°/F", reaim: "停止までのF",
     amplitude: "振れ幅", period: "周期F", count: "弾数", angle: "角度°", spread: "扇の広さ°", target: "戻り先#" };
 // 整数で入力するコマンド引数
-const IntegerArgs = ["frames", "count", "target"];
+const IntegerArgs = ["delay", "children", "bounces", "stack", "frames", "count", "target", "reaim", "shape", "color"];
 // 出現位置図の範囲（3Dを正面から見た横X・高さY、2DではYだけ使う）
 const PlaceView = { minX: -1.3, maxX: 1.3, minY: -1.7, maxY: 1.6, scale: 90 };
 // 行動プレビューの範囲（ゲームの2D座標、敵の消滅位置と出現位置を含む）
@@ -600,7 +618,9 @@ function BuiltinPosition(type, age, y0, phase) {
 }
 
 // 3Dの座標の対応（SideScrollingShooter.h の WorldXScale・WorldYScale・PlayerRailZ と ScriptedEnemyBehavior に合わせる）
-const Rail = { playerZ: 8, worldX: 7, worldY: 4.4, depthPerScriptX: (60 - 2) / (2.8 + 2.6) };
+// TickShotsで道中の敵弾の移動量に掛ける難易度倍率
+const RoadShotScale = { Easy: 0.85, Normal: 1, Hard: 1.3 };
+const Rail = { playerZ: 8, noFireDistance: 16, worldX: 7, worldY: 4.4, depthPerScriptX: (60 - 2) / (2.8 + 2.6) };
 const RailZFromScriptX = (x) => 2 + (x + 2.6) * Rail.depthPerScriptX;
 const ScriptXFromRailZ = (z) => (z - 2) / Rail.depthPerScriptX - 2.6;
 
@@ -612,20 +632,16 @@ const ScriptXFromRailZ = (z) => (z - 2) / Rail.depthPerScriptX - 2.6;
  * @param playerX 自機の左右位置
  * @param playerY 自機の高さ
  * @param mirror 上下反転して実行するか
+ * @param scale 道中の難易度別弾速倍率
+ * @param stage 道中の可動範囲を決めるステージ番号
+ * @param railZ シートで指定した出現奥行き
  * @return { path: {x, y, z, pc}[], shots: {frame, pc, x, y, z, vx, vy, vz}[] }
  */
-function SimulateScript3D(script, railX, y0, playerX, playerY, mirror = false) {
-    // 2Dの横位置を奥行きへ読み替え、自機の奥行きを2Dの横位置にして狙う
-    const r = SimulateScript(script, 2.8, y0, ScriptXFromRailZ(Rail.playerZ), playerY, 3600, mirror);
-    return {
-        path: r.path.map((p) => ({ x: railX, y: p.y, z: RailZFromScriptX(p.x), pc: p.pc })),
-        shots: r.shots.map((s) => {
-            // 弾幕の面を自機の左右位置へ傾ける
-            const z = RailZFromScriptX(s.x), vz = s.vx * Rail.depthPerScriptX, depth = Rail.playerZ - z;
-            return { frame: s.frame, pc: s.pc, x: railX, y: s.y, z,
-                vx: Math.abs(depth) > 0.001 ? vz * (playerX - railX) / depth : 0, vy: s.vy, vz };
-        })
-    };
+function SimulateScript3D(script, railX, y0, playerX, playerY, mirror = false, scale = 1, stage = 1, railZ = 60) {
+    // 移動は奥行きに読み替え、発射と横揺れにはレール座標を渡す
+    return SimulateScript(script, ScriptXFromRailZ(Math.max(60, railZ)), y0, ScriptXFromRailZ(Rail.playerZ), playerY, 3600, mirror,
+        { ...Rail, startX: railX, playerX, toZ: RailZFromScriptX,
+            minY: ((stage === 1 ? -3.275 : -3.65) + 0.16) / Rail.worldY - 0.25 }, scale);
 }
 
 /**
@@ -730,6 +746,46 @@ function BuiltinShots(type, stage, rail, position, lifetime) {
 }
 
 /**
+ * @brief 発射後の現在位置と向きの投影に使う次の位置を求める
+ * @param shot 発射時の弾
+ * @param age 発射後の経過フレーム
+ * @return 外観と現在・次フレームの位置
+ */
+function PreviewShot(shot, age) {
+    // 曲がる弾も現在の速度へ向ける
+    return { ...ShotPosition(shot, age), next: ShotPosition(shot, age + 1),
+        shape: shot.shape ?? 0, color: shot.color ?? 0 };
+}
+
+/**
+ * @brief 画面へ投影した敵弾の外観を描く
+ * @param g 描画先
+ * @param shot 弾の外観
+ * @param p 投影位置
+ * @param next 次フレームの投影位置
+ * @param scale 表示倍率
+ * @return なし
+ */
+function DrawPreviewShot(g, shot, p, next, scale) {
+    // ponytail: プレビューは楕円と縁で近似し、炎の揺らぎまで確認する場合はゲームのシェーダーを使う
+    const [w, h] = [[4, 2], [2.4, 2.4], [5.2, 5.2], [4, 1.7], [6.4, 1.1], [3.9, 3.9]][shot.shape];
+    const angle = next ? Math.atan2(next.y - p.y, next.x - p.x) : 0;
+    g.save();
+    g.translate(p.x, p.y); g.rotate(angle); g.scale(scale * w, scale * h);
+    g.fillStyle = ["#ff1302", "#c70629", "#ff242e", "#ff520f", "#ff3d7a", "#820b36"][shot.color];
+    g.beginPath(); g.arc(0, 0, 1, 0, 2 * Math.PI);
+    if (shot.shape === 5) g.arc(0, 0, 0.48, 0, 2 * Math.PI, true);
+    g.fill();
+    // 淡い外周と芯を重ね、選択した発射命令は白い縁で示す
+    g.strokeStyle = shot.selected ? "#fff" : "#ffc8bb";
+    g.lineWidth = shot.selected ? 0.3 : 0.16; g.stroke();
+    if (shot.shape !== 5) {
+        g.fillStyle = "#ffe0ce"; g.beginPath(); g.arc(0, 0, 0.32, 0, 2 * Math.PI); g.fill();
+    }
+    g.restore();
+}
+
+/**
  * @brief 自機の後ろ上方から見た3D画面を描く（ゲームのレール視点のカメラに合わせる）
  * @param g 描画先
  * @param w 幅
@@ -783,12 +839,17 @@ function Draw3D(g, w, h, scene) {
     // 奥の物から順に敵・弾・自機を描く
     const items = [
         ...(scene.enemies || []).map((e) => ({ ...e, r: 0.7 })),
-        ...(scene.shots || []).map((s) => ({ ...s, r: 0.22 })),
+        ...(scene.shots || []),
         { x: scene.playerX || 0, y: scene.playerY || 0, z: Rail.playerZ, player: true }
     ].sort((a, b) => b.z - a.z);
     for (const item of items) {
         const p = at(item);
         if (!p) continue;
+        if (item.next) {
+            // 遠近を反映した位置と向きで敵弾を描く
+            DrawPreviewShot(g, item, p, at(item.next), Math.max(0.65, p.s * 0.07));
+            continue;
+        }
         if (item.player) {
             g.fillStyle = "#6cf";
             g.beginPath(); g.moveTo(p.x, p.y - 0.35 * p.s); g.lineTo(p.x - 0.6 * p.s, p.y + 0.3 * p.s); g.lineTo(p.x + 0.6 * p.s, p.y + 0.3 * p.s); g.fill();
@@ -868,8 +929,9 @@ function StagePlayer(sheet, spawns, total, opts = {}) {
         const phase = ((s.frame + (sheet.stage - 1) * 17) % 47) * 0.17;
         const script = s.rule.type === "ScriptedEnemy" ? scripts.get(s.rule.script) : null;
         const run = (simulate) => { try { return script ? simulate() : null; } catch (e) { return null; } };
-        const result2D = show2D ? run(() => SimulateScript(script, 2.8, y0, -0.72, 0, 3600, !!s.rule.mirror)) : null;
-        const result3D = show3D ? run(() => SimulateScript3D(script, x0, y0, 0, 0, !!s.rule.mirror)) : null;
+        const scale = RoadShotScale[sheet.difficulty];
+        const result2D = show2D ? run(() => SimulateScript(script, Math.max(2.8, s.rule.sideX), y0, -0.72, 0, 3600, !!s.rule.mirror, null, scale)) : null;
+        const result3D = show3D ? run(() => SimulateScript3D(script, x0, y0, 0, 0, !!s.rule.mirror, scale, sheet.stage, s.rule.railZ)) : null;
         // 既存の敵の弾はステージの終わりまでに撃つ分を求めておく
         const type = s.rule.type, lifetime = Math.min(3600, total - s.frame);
         const builtin = type !== "ScriptedEnemy";
@@ -893,12 +955,12 @@ function StagePlayer(sheet, spawns, total, opts = {}) {
             const age = t - a.spawn.frame;
             if (age < 0) continue;
             // 弾は撃った敵が画面外へ出た後も飛び続ける
-            g.fillStyle = a.spawn.rule.type === "ScriptedEnemy" ? "#fd6" : TypeColor(a.spawn.rule.type);
             for (const s of a.shots2D) {
-                if (s.frame >= age) continue;
-                const x = s.x + s.vx * (age - s.frame), y = s.y + s.vy * (age - s.frame);
+                if (age < s.frame + (s.birthAge ? 0 : 1) || (s.delay && age >= s.frame + s.delay)) continue;
+                const shot = PreviewShot(s, age - s.frame);
+                const { x, y } = shot;
                 if (x < View.minX || x > View.maxX || y < View.minY || y > View.maxY) continue;
-                g.beginPath(); g.arc(sx(x), sy(y), 2.5, 0, Math.PI * 2); g.fill();
+                DrawPreviewShot(g, shot, { x: sx(x), y: sy(y) }, { x: sx(shot.next.x), y: sy(shot.next.y) }, 1);
                 ++bullets;
             }
             let pos;
@@ -927,12 +989,12 @@ function StagePlayer(sheet, spawns, total, opts = {}) {
             const age = t - a.spawn.frame;
             if (age < 0) continue;
             // 弾は撃った敵が消えた後も飛び続ける
-            const color = a.spawn.rule.type === "ScriptedEnemy" ? "#fd6" : TypeColor(a.spawn.rule.type);
             for (const s of a.shots3D) {
-                if (s.frame >= age) continue;
-                const dt = age - s.frame, z = s.z + s.vz * dt;
+                if (age < s.frame + (s.birthAge ? 0 : 1) || (s.delay && age >= s.frame + s.delay)) continue;
+                const shot = PreviewShot(s, age - s.frame);
+                const { z } = shot;
                 if (z < 0 || z > 70) continue;
-                shots.push({ x: s.x + s.vx * dt, y: s.y + s.vy * dt, z, color });
+                shots.push(shot);
             }
             let pos;
             if (a.spawn.rule.type === "ScriptedEnemy") {
@@ -1148,11 +1210,13 @@ function Preview(script) {
     let result = null, result3D = null;
     let last = 0;
 
+    const difficulty = current?.data.difficulty ?? "Normal";
+    const scale = RoadShotScale[difficulty];
     // スクリプトを表示する視点で実行し直す（ドラッグ中も呼ぶ）
     const simulate = () => {
         const run = (f) => { try { return f(); } catch (e) { return { path: [], shots: [] }; } };
-        result = show2D ? run(() => SimulateScript(script, 2.8, preview.startY, preview.playerX, preview.playerY, 3600)) : null;
-        result3D = show3D ? run(() => SimulateScript3D(script, 0, preview.startY, 0, preview.playerY)) : null;
+        result = show2D ? run(() => SimulateScript(script, 2.8, preview.startY, preview.playerX, preview.playerY, 3600, false, null, scale)) : null;
+        result3D = show3D ? run(() => SimulateScript3D(script, 0, preview.startY, 0, preview.playerY, false, scale, current?.data.stage)) : null;
         last = Math.max(0, (result || result3D).path.length - 1, result3D ? result3D.path.length - 1 : 0);
         slider.max = last;
     };
@@ -1161,9 +1225,10 @@ function Preview(script) {
     const draw3D = (t) => {
         const shots = [];
         for (const s of result3D.shots) {
-            if (s.frame > t) continue;
-            const dt = t - s.frame, z = s.z + s.vz * dt;
-            if (z >= 0 && z <= 70) shots.push({ x: s.x + s.vx * dt, y: s.y + s.vy * dt, z, color: s.pc === selectedCommand ? "#fff" : "#fd6" });
+            if (t + 1 < s.frame + (s.birthAge ? 0 : 1) || (s.delay && t + 1 >= s.frame + s.delay)) continue;
+            const shot = PreviewShot(s, t - s.frame + 1);
+            const { z } = shot;
+            if (z >= 0 && z <= 70) shots.push({ ...shot, selected: s.pc === selectedCommand });
         }
         Draw3D(g3, width, height, {
             trail: result3D.path.map((p) => ({ ...p, hl: p.pc === selectedCommand })),
@@ -1208,22 +1273,21 @@ function Preview(script) {
             g.fillStyle = "#f96";
             g.beginPath(); g.arc(sx(enemy.x), sy(enemy.y), 6, 0, Math.PI * 2); g.fill();
         }
-        // 発射済みの弾を等速直線で進めて描く
-        // ponytail: 弾は等速直線のみ。ゲーム側の画面外消去や自機との衝突は再現しない
+        // ponytail: 軌道だけを表示し、命中で表示を終える場合はゲームの衝突判定も移植する
         let visible = 0;
         for (const s of result.shots) {
-            if (s.frame > t) continue;
-            const x = s.x + s.vx * (t - s.frame), y = s.y + s.vy * (t - s.frame);
+            if (t + 1 < s.frame + (s.birthAge ? 0 : 1) || (s.delay && t + 1 >= s.frame + s.delay)) continue;
+            const shot = PreviewShot(s, t - s.frame + 1);
+            const { x, y } = shot;
             if (x < View.minX || x > View.maxX || y < View.minY || y > View.maxY) continue;
-            g.fillStyle = s.pc === selectedCommand ? "#fff" : "#fd6";
-            g.fillRect(sx(x) - 2, sy(y) - 2, 4, 4);
+            shot.selected = s.pc === selectedCommand;
+            DrawPreviewShot(g, shot, { x: sx(x), y: sy(y) }, { x: sx(shot.next.x), y: sy(shot.next.y) }, 1);
             ++visible;
         }
         return visible;
     };
 
     preview.draw = () => {
-        simulate();
         // 最後のフレームで再生を止める
         if (preview.frame > last) { preview.frame = last; preview.playing = false; }
         const t = preview.frame;
@@ -1246,13 +1310,14 @@ function Preview(script) {
             move: (px, py) => { c.x = Round(fx(px)); c.y = Round(fy(py)); selectedCommand = ci; },
             select: () => { selectedCommand = ci; Render(); }
         }])
-    ], () => preview.draw());
+    ], () => { simulate(); preview.draw(); });
+    simulate();
     preview.draw();
 
-    return El("section", { className: "card" }, El("div", { className: "card-head" }, El("h2", {}, "プレビュー"), ModeSwitch()),
+    return El("section", { className: "card" }, El("div", { className: "card-head" }, El("h2", {}, `プレビュー（${difficulty}）`), ModeSwitch()),
         El("div", { className: "card-body" }, El("div", { className: "help" },
             show2D ? "2D: 「出」= 出現位置（上下にドラッグ）、▶ = 自機（ドラッグで移動、狙う弾の向きが変わる）、紫の番号 = 移動先（ドラッグで変更）。黄色 = 選択中のコマンドの区間。" : "",
-            show3D ? "3D: 2Dの横の動きを奥行きに読み替えたもの（ゲームと同じ計算）。左右位置は出現規則の「3Dの左右X」で、ここでは中央。点のドラッグは2Dの画面で行う" : ""),
+            show3D ? "3D: 2Dの横の動きを奥行きに読み替えたもの（ゲームと同じ計算）。左右の開始位置はここでは中央。Weaveで左右に移動。点のドラッグは2Dの画面で行う" : ""),
         El("div", {}, El("button", { onclick: () => { if (preview.frame >= last) preview.frame = 0; preview.playing = !preview.playing; } }, "▶ 再生 / ■ 停止"),
             " ", slider, label),
         ViewPair(canvas2D, canvas3D)));

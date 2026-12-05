@@ -158,7 +158,7 @@ struct CoopStageTests {
             if (!rail) g.m_stage->ConfigureBossSideAnchor(boss);
             g.ResetShots();
             // ボムと同じ10発を生成し、両機体を狙うことを確認する
-            for (int frame = 0; frame < 10 * Game::BombMissileInterval; ++frame) {
+            for (int frame = 0; frame < g.BossVolleyCount(10) * Game::BombMissileInterval; ++frame) {
                 boss.age = EastsourceBombStartFrames + frame;
                 g.m_stage->TickBoss(g, boss);
             }
@@ -178,10 +178,10 @@ struct CoopStageTests {
                 assert(shot.vx == Game::FromWorldX(velocity.x) && shot.vy == Game::FromWorldY(velocity.y));
                 assert(shot.vz == velocity.z);
             }
-            assert(missiles == 10 && targets == 3);
+            assert(missiles == g.BossVolleyCount(10) && targets == 3);
 
-            // 予告180フレームは無傷、181回目の更新で予告方向上の両機へ命中する
-            boss.age = EastsourceBombStartFrames + EastsourceBombIntervalFrames;
+            // 発射地点への到着フレームから予告を開始し、発射までは両機とも無傷
+            boss.age = EastsourceBombStartFrames + g.BossVolleyInterval(EastsourceBombIntervalFrames);
             g.m_players[0].m_playerX = g.m_players[1].m_playerX = -0.6f;
             g.m_players[0].m_playerY = g.m_players[1].m_playerY = 0.0f;
             g.ForEachPlayer([&] {
@@ -191,24 +191,26 @@ struct CoopStageTests {
                 g.Player().m_bomb.type = Spread;
                 g.Player().m_bomb.active = true;
             });
-            for (int frame = 0; frame < EastsourceLaserWarningFrames; ++frame) {
+            for (int tick = 1; tick < EastsourceLaserApproachFrames + EastsourceLaserWarningFrames; ++tick) {
                 g.m_stage->TickBoss(g, boss);
                 ++boss.age;
                 assert(g.m_players[0].m_bomb.shieldHits == 0 && g.m_players[1].m_bomb.shieldHits == 0);
             }
             g.m_stage->TickBoss(g, boss);
-            assert(g.m_stage5.eastsourceLaserTimer == 180);
+            assert(g.m_stage5.eastsourceLaserTimer == EastsourceLaserWarningFrames);
             assert(g.m_players[0].m_bomb.shieldHits == 1 && g.m_players[1].m_bomb.shieldHits == 1);
             g.RequestViewMode(rail ? Game::ViewMode::Side2D : Game::ViewMode::Rail3D);
             ++boss.age;
             g.m_stage->TickBoss(g, boss);
-            assert(g.m_stage5.eastsourceLaserTimer == 0);
+            assert(g.m_stage5.eastsourceLaserTimer == -EastsourceLaserApproachFrames);
 
             // 高耐久バリアは貫通弾・ボムを吸収して本体HPを保護する
             g.m_viewMode = g.m_nextViewMode = rail ? Game::ViewMode::Rail3D : Game::ViewMode::Side2D;
             g.m_viewTransitionTimer = 0;
             g.m_stage5.eastsourceLaserTimer = -1;
-            boss.age = EastsourceBombStartFrames + EastsourceBombIntervalFrames * 2;
+            constexpr int laser = EastsourceLaserApproachFrames + EastsourceLaserWarningFrames + EastsourceLaserActiveFrames;
+            boss.age = EastsourceBombStartFrames + g.BossVolleyInterval(EastsourceBombIntervalFrames) +
+                laser + g.BossVolleyInterval(EastsourceBombIntervalFrames - laser);
             g.m_stage->TickBoss(g, boss);
             assert(g.m_stage5.eastsourceShieldHp == EastsourceShieldHp);
             const int hp = boss.hp;
@@ -276,6 +278,51 @@ struct CoopStageTests {
         }
     }
 
+    /** @brief EASTSOURCEの2D機首に枠が重なり、部位破壊で第2部へ進めることを検証する @return なし */
+    static void CheckEastsourceDefeat() {
+        using Game = SideScrollingShooter;
+        using namespace ShooterStages::Stage5;
+        auto game = std::make_unique<Game>();
+        auto& g = *game;
+        g.Initialize(nullptr, Spread, Easy);
+        Game::Stage5Module::StartDebugPhase(g, Phase::EastsourceBattle);
+        g.m_viewMode = g.m_nextViewMode = Game::ViewMode::Side2D;
+        auto& boss = g.m_enemies[0];
+        boss.hp = boss.bossPartHp[Game::BossNose] = 1;
+
+        // 描画する機首パーツをカメラに投影し、枠の中心と比較する
+        Renderer renderer;
+        Camera3D camera;
+        g.ConfigureSideCamera(camera, renderer);
+        camera.SetViewport({0, 0, 1280, 720});
+        Vector2 nose;
+        bool found = false;
+        EastsourceModelView::VisitParts({{Game::ToWorldX(boss.x), Game::ToWorldY(boss.y),
+            Game::SideEnemyZ(boss.type)}, {0.0f, Math::HalfPi, 0.0f}, 0.72f}, {},
+            [&](PrimitiveShape, const Matrix4x4& world, const ColorF&, EastsourcePartGroup group) {
+                if (!found && group == EastsourcePartGroup::Nose)
+                    found = camera.TryWorldToScreen(world.TransformPoint({}), nose);
+            });
+        g.DrawBossPartTargets(renderer, camera);
+        assert(found && renderer.CommandCount() >= 5);
+        const auto center = (renderer.Command(0).rect.position + renderer.Command(1).rect.position) * 0.5f;
+        assert(std::abs(center.x - (nose.x / 640.0f - 1.0f)) < 0.0001f);
+        assert(std::abs(center.y - (1.0f - nose.y / 360.0f)) < 0.0001f);
+
+        // 枠の部位にとどめを当て、通常の固定更新で墜落から第2部まで進める
+        Game::Shot shot;
+        auto part = Game::BossNose;
+        Vector3 target;
+        assert(g.TryHitBossPart(shot, boss, part, &target));
+        shot.x = Game::FromWorldX(target.x);
+        shot.y = Game::FromWorldY(target.y);
+        shot.active = true;
+        g.HitPlayerShotTargets(shot);
+        assert(!g.m_clear && g.m_stage5.phase == Phase::EastsourceFall);
+        for (int i = 0; i < EastsourceFallFrames + WallClimbTransitionFrames; ++i) g.Tick();
+        assert(g.m_stage5.phase == Phase::WallClimbLower);
+    }
+
     /** @brief EASTSOURCEの2D配置と全フェーズの弾数をKOTOと比較する @return なし */
     static void CheckEastsourceBattle() {
         using Game = SideScrollingShooter;
@@ -339,7 +386,7 @@ struct CoopStageTests {
         assert(std::abs(g.m_enemies[0].x) <= 0.58f);
     }
 
-    /** @brief EASY道中の削減後の敵数と4面より5面が多いことを検証する @return なし */
+    /** @brief EASY道中の敵数と4面より5面が多いことを検証する @return なし */
     static void CheckEasyEnemyCounts() {
         using Game = SideScrollingShooter;
         int counts[2] = {};
@@ -356,9 +403,29 @@ struct CoopStageTests {
                 }
             }
         }
-        assert(counts[0] == 69 && counts[0] < 111);
-        assert(counts[1] == 75 && counts[1] < 160);
+        assert(counts[0] == 247 && counts[0] < 251);
+        assert(counts[1] == 322 && counts[1] < 360);
         assert(counts[0] < counts[1]);
+    }
+
+    /** @brief 1面道中の半数撃破でPower 0から2.67に達することを検証する @return なし */
+    static void CheckStage1EndPower() {
+        using Game = SideScrollingShooter;
+        for (auto difficulty : {Easy, Normal, Hard}) {
+            // 難易度別シートの全出現を数え、連結レーザーは2体として扱う
+            const auto& stage = Game::Stage1Module::Definition(difficulty);
+            int enemies = 0;
+            for (int frame = 0; frame < stage.ChapterEndFrame(stage.ChapterCount()); ++frame) {
+                Game::Stage::EnemySpawnRule spawn;
+                int chapter = 0;
+                for (int index = 0; stage.TrySelectEnemySpawn(frame, index, spawn, chapter); ++index) {
+                    enemies += spawn.enemyType == Game::Stage::LinkedLaserEnemy ? 2 : 1;
+                }
+            }
+            // 撃破した道中敵のドロップをすべて回収したときの到達値を確認する
+            const float power = enemies * 0.5f * Game::RoadEnemyPower[difficulty];
+            assert(std::abs(power - 2.67f) <= 0.15f);
+        }
     }
 
     /** @brief 第2部道中の協力カメラと連射時の弾プール回収を検証する @return なし */
@@ -427,6 +494,9 @@ struct CoopStageTests {
             shot.y = enemy.y;
             shot.z = enemy.z;
             g.HitPlayerShotTargets(shot);
+            assert(!shot.active && enemy.hp == 10);
+            shot.active = true;
+            g.HitPlayerShotTargets(shot);
             assert(enemy.hp == 9 && g.m_activePlayer == 1);
             enemy.active = false;
             g.m_activePlayer = 0;
@@ -452,6 +522,7 @@ struct CoopStageTests {
                             g.Player().m_shotCooldown = (std::max)(0, g.Player().m_shotCooldown - 1);
                             g.Player().m_specialShotCooldown = (std::max)(0, g.Player().m_specialShotCooldown - 1);
                             g.TickPlayerWeapons();
+                            if (frame == 0) assert(g.Player().m_shotCooldown == 6);
                         });
                         g.TickShots();
                         int active = 0;
@@ -661,7 +732,9 @@ struct CoopStageTests {
         CheckStage3Sun();
         CheckEastsourceBombs();
         CheckEastsourceBattle();
+        CheckEastsourceDefeat();
         CheckEasyEnemyCounts();
+        CheckStage1EndPower();
         CheckStage5RouteCameraAndShots();
         CheckStage3BarrierCamera();
         CheckSeaSerpentHitboxes();

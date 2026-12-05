@@ -333,7 +333,7 @@ void SideScrollingShooter::DrawAttackWarnings3D(Renderer& renderer, const Camera
         const float x = Math::Lerp(sideX, exitingRail ? enemy.transitionSideX : enemy.x, railWeight);
         const float y = Math::Lerp(sideY, exitingRail ? enemy.transitionSideY : enemy.y, railWeight);
         const float railZ = exitingRail ? enemy.transitionRailZ : enemy.z;
-        const float z = Math::Lerp(SidePlaneZ + (enemy.type == 2 ? 2.2f : 1.5f), railZ, railWeight);
+        const float z = Math::Lerp(SideEnemyZ(enemy.type), railZ, railWeight);
         DrawModelPrimitive(renderer, camera, 1, ToWorldX(x), ToWorldY(y), z - 0.3f,
             size, size, size, FlashColor);
     }
@@ -756,8 +756,15 @@ void SideScrollingShooter::DrawShotModel(Renderer& renderer, const Camera3D& cam
                 type = 5;
             }
         }
-        renderer.DrawPlayerShot({drawPosition, size, std::atan2(direction.y, direction.x),
-            static_cast<float>(m_frame), type, depth, shot.enemy});
+        // 追加形状は画素座標で回転させ、縦横比によらず玉を真円に保つ
+        static constexpr Vector3 palette[] = {
+            {1.0f, 0.075f, 0.008f}, {0.78f, 0.025f, 0.16f}, {1.0f, 0.14f, 0.18f},
+            {1.0f, 0.32f, 0.06f}, {1.0f, 0.24f, 0.48f}, {0.51f, 0.045f, 0.21f}
+        };
+        const float aspect = shot.shape ? static_cast<float>(viewport.width) / viewport.height : 1.0f;
+        renderer.DrawPlayerShot({drawPosition, shot.enemy ? EnemyShotShapes[shot.shape].size : size,
+            std::atan2(direction.y / aspect, direction.x), static_cast<float>(m_frame), type, depth,
+            shot.enemy, 1.0f, palette[shot.color], shot.shape, aspect});
         return;
     }
 }
@@ -1414,6 +1421,10 @@ void SideScrollingShooter::DrawBossHud(Renderer& renderer) const {
     DrawShape(renderer, 0.0f, 0.76f, BossBarWidth, 0.025f, BossBarBack);
     DrawShape(renderer, BossBarWidth * (1.0f - hpRate), 0.76f,
         BossBarWidth * hpRate, 0.018f, BossBarFill);
+    // 砲撃の30フレーム前からHP枠の下に縮む予告線を出す
+    const int remaining = m_enemies[0].barrageCooldown;
+    if (remaining > 0 && remaining <= 30)
+        DrawShape(renderer, 0.0f, 0.72f, BossBarWidth * remaining / 30.0f, 0.009f, BossBarDivider);
     // 実際のフェーズ判定が切り替わるHPへ黄色い区切り線を重ねる
     DrawBossPhaseDividers(renderer, 0.755f, BossBarWidth, bossMaxHp, BossBarDivider);
     // 名前は上部HUDの航路表示と重ならないよう、HPバー直上の段へ置く

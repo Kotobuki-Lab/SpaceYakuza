@@ -107,7 +107,17 @@ float WrapNdcX(float value) {
  */
 float MeteorSideY(const ShooterStages::Stage1::Meteor& meteor) {
     return meteor.straightPath ? meteor.tutorialY :
-        0.55f + std::sin(meteor.travel * 0.105f + meteor.pathPhase) * 0.34f;
+        0.55f + std::sin(meteor.travel * 0.105f + meteor.pathPhase) * 0.34f + meteor.offsetY;
+}
+
+/**
+ * @brief 破片の上下移動を含むレール視点の高さを取得する
+ * @param meteor 対象の隕石
+ * @return レール空間のY座標
+ */
+float MeteorRailY(const ShooterStages::Stage1::Meteor& meteor) {
+    return 0.80f + std::sin(meteor.travel * 0.135f + meteor.pathPhase * 1.37f) * 2.0f +
+        meteor.offsetY * 6.0f;
 }
 
 /**
@@ -157,11 +167,11 @@ void SideScrollingShooter::Stage1Module::Reset(SideScrollingShooter& shooter) {
     constexpr float Spin[] = { 0.035f, -0.052f, 0.028f, -0.041f, 0.046f, -0.061f };
 
     // 全隕石を非表示で初期化し、最初の1個も画面外から投入する
+    shooter.m_stage1 = {};
     for (int i = 0; i < ShooterStages::Stage1::MeteorCount; ++i) {
         shooter.m_stage1.meteors[i] = { MeteorStartTravel, Scale[i], static_cast<float>(i) * 0.7f,
             Spin[i], 0.0f, 4 + i % 3, true };
     }
-    shooter.m_stage1.nextMeteorIndex = 0;
     shooter.m_stage1.spawnFrames = MeteorSpawnMinFrames / 2;
 }
 
@@ -174,6 +184,7 @@ void SideScrollingShooter::Stage1Module::TickWorld(SideScrollingShooter& shooter
         const float sideHalfWidth = 1.10f * meteor.scale / SideScrollingShooter::WorldXScale;
         if ((shooter.m_tutorialMode && sideX + sideHalfWidth <= SideScrollingShooter::Side2DPlayerMinX) ||
             (!shooter.m_tutorialMode && meteor.travel >= MeteorEndTravel)) meteor.destroyed = true;
+        meteor.offsetY += meteor.driftY;
         meteor.yaw += meteor.spin;
     }
 
@@ -242,7 +253,25 @@ bool SideScrollingShooter::Stage1Module::TryDamageTarget(
     ShooterStages::Stage1::Meteor& meteor = shooter.m_stage1.meteors[meteorIndex];
     meteor.hp -= shot.damage;
     SpawnMeteorDebris(shooter, meteor, meteor.hp <= 0 ? 8 : 2);
-    if (meteor.hp <= 0) meteor.destroyed = true;
+    if (meteor.hp <= 0) {
+        meteor.destroyed = true;
+
+        // 通常の親隕石だけを分裂させ、破片専用の空き枠から上下へ飛ばす
+        constexpr int parentCount = ShooterStages::Stage1::MeteorCount;
+        if (!shooter.m_tutorialMode && meteorIndex < parentCount) {
+            int spawned = 0;
+            for (int i = parentCount; i < static_cast<int>(shooter.m_stage1.meteors.size()); ++i) {
+                auto& child = shooter.m_stage1.meteors[i];
+                if (!child.destroyed) continue;
+                child = meteor;
+                child.destroyed = false;
+                child.hp = 1;
+                child.scale *= 0.55f;
+                child.driftY = spawned == 0 ? -0.012f : 0.012f;
+                if (++spawned == 2) break;
+            }
+        }
+    }
     shooter.PlayHitSound();
     return true;
 }
@@ -421,19 +450,31 @@ void SideScrollingShooter::Stage1Module::FireBossPartBarrage(
     SideScrollingShooter& shooter, Enemy& boss) {
     // 全難易度で共通の部位弾幕を撃つ
     shooter.FireBossPartBarrage(boss);
-    if (shooter.m_difficulty == Easy) return;
-
-    // 特殊フェーズでは弾数を増やす
+    using namespace EnemyScript;
     const bool special = boss.bossPhase == BossSpecialPhase1 || boss.bossPhase == BossSpecialPhase2;
     const bool hard = shooter.m_difficulty == Hard;
-    const int fanCount = (hard ? 7 : 5) + (special ? 2 : 0);
-    ScriptedEnemyBehavior::FireCommand(shooter, boss, {EnemyScript::FireFan, 0,
-        static_cast<float>(fanCount), hard ? 60.0f : 44.0f, hard ? 0.018f : 0.016f});
+    const bool final = boss.bossPhase == BossSpecialPhase2;
 
-    // HARDは撃つたびに向きを回す全周弾を加え、扇の外側にも逃げ場を探させる
+    // 部位弾に奇数の狙い扇を重ね、終盤は細い針へ切り替える
+    constexpr float counts[][3] = {{1, 9, 11}, {1, 11, 15}};
+    constexpr float spreads[] = {0, 44, 60};
+    const Command fan[] = {{ShotLook, 0, hard || final ? 4.0f : 0.0f, 2},
+        {FireFan, 0, counts[special][shooter.m_difficulty], spreads[shooter.m_difficulty], hard ? 0.018f : 0.016f}};
+    ScriptedEnemyBehavior::FireCommands(shooter, boss, {fan, 2});
+
+    // 最終形態では速度差のある追撃針を加え、HARDは全形態で撃つ
+    if (hard || final) {
+        const Command stream[] = {{ShotLook, 0, 4, 2},
+            {ShotPattern, 0, 0, shooter.m_difficulty == Easy ? 1.0f : 2.0f},
+            {FireFan, 0, hard ? 3.0f : 1.0f, hard ? 18.0f : 0.0f, 0.023f}};
+        ScriptedEnemyBehavior::FireCommands(shooter, boss, {stream, 3});
+    }
+
+    // HARDの隕石環は角度をずらし、一度停止してから自機へ向き直る
     if (hard) {
-        ScriptedEnemyBehavior::FireCommand(shooter, boss, {EnemyScript::FireRing, 0,
-            special ? 16.0f : 12.0f, 0.011f, static_cast<float>(boss.age % 360) * 7.0f});
+        const Command meteors[] = {{ShotLook, 0, 5, 2}, {ShotStyle, 0, 0, 0, 48},
+            {FireRing, 0, special ? 26.0f : 20.0f, 0.014f, static_cast<float>(boss.age % 360) * 7.0f}};
+        ScriptedEnemyBehavior::FireCommands(shooter, boss, {meteors, 3});
     }
 }
 
@@ -525,15 +566,14 @@ void SideScrollingShooter::Stage1Module::TickBossDefeat(
 
 int SideScrollingShooter::Stage1Module::FindMeteor(const SideScrollingShooter& shooter,
     float x, float y, float z, float radius, [[maybe_unused]] const Shot* debugQuery) {
-    for (int i = 0; i < ShooterStages::Stage1::MeteorCount; ++i) {
+    for (int i = 0; i < static_cast<int>(shooter.m_stage1.meteors.size()); ++i) {
         const ShooterStages::Stage1::Meteor& meteor = shooter.m_stage1.meteors[i];
         if (meteor.destroyed) continue;
         const float sideX = 1.85f - std::fmod(meteor.travel * 0.0325f, 4.40f);
         const float sideY = MeteorSideY(meteor);
         if (shooter.IsRailGameplayActive()) {
             const float railX = std::sin(meteor.travel * 0.090f + meteor.pathPhase) * 7.0f;
-            const float railY = 0.80f + std::sin(
-                meteor.travel * 0.135f + meteor.pathPhase * 1.37f) * 2.0f;
+            const float railY = MeteorRailY(meteor);
 #if defined(_DEBUG)
             // 未破壊の隕石をすべて描画し、命中による途中終了を避ける
             if (debugQuery) {
@@ -575,8 +615,7 @@ void SideScrollingShooter::Stage1Module::SpawnMeteorDebris(
     const float sideX = 1.85f - std::fmod(meteor.travel * 0.0325f, 4.40f);
     const float sideY = MeteorSideY(meteor);
     const float railX = std::sin(meteor.travel * 0.090f + meteor.pathPhase) * 7.0f;
-    const float railY = 0.80f + std::sin(
-        meteor.travel * 0.135f + meteor.pathPhase * 1.37f) * 2.0f;
+    const float railY = MeteorRailY(meteor);
     const bool railMode = shooter.IsRailGameplayActive();
     const float x = railMode ? railX : ToWorldX(sideX);
     const float y = railMode ? railY : ToWorldY(sideY);
@@ -597,14 +636,12 @@ void SideScrollingShooter::Stage1Module::SpawnMeteorDebris(
 void SideScrollingShooter::Stage1Module::DrawMeteors(
     const SideScrollingShooter& shooter, Renderer& renderer,
     const Camera3D& camera, float railWeight) {
-    for (int i = 0; i < ShooterStages::Stage1::MeteorCount; ++i) {
-        const ShooterStages::Stage1::Meteor& meteor = shooter.m_stage1.meteors[i];
+    for (const auto& meteor : shooter.m_stage1.meteors) {
         if (meteor.destroyed) continue;
         const float sideX = 1.85f - std::fmod(meteor.travel * 0.0325f, 4.40f);
         const float sideY = MeteorSideY(meteor);
         const float railX = std::sin(meteor.travel * 0.090f + meteor.pathPhase) * 7.0f;
-        const float railY = 0.80f + std::sin(
-            meteor.travel * 0.135f + meteor.pathPhase * 1.37f) * 2.0f;
+        const float railY = MeteorRailY(meteor);
         const float x = Math::Lerp(ToWorldX(sideX), railX, railWeight);
         const float y = Math::Lerp(ToWorldY(sideY), railY, railWeight);
         const float z = Math::Lerp(SidePlaneZ + 1.2f, 72.0f - meteor.travel, railWeight);

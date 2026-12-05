@@ -116,7 +116,7 @@ struct HomingShotTests {
                     if (route != 1) continue;
                     auto& enemy = g.m_enemies[0];
                     enemy.active = enemy.collisionEnabled = true;
-                    enemy.hp = 1000;
+                    enemy.hp = count <= 4 ? 2 : 1000;
                     enemy.x = g.Player().m_playerX;
                     enemy.z = g.PlayerRailDepth() + 45.0f;
                     Camera3D camera;
@@ -137,8 +137,9 @@ struct HomingShotTests {
                             }
                         }
                     }
-                    // 左右とも誘導期限内に実際の衝突判定で命中する
-                    assert(enemy.hp == 1000 - count * Game::PlayerShotConfigs[Homing].damage);
+                    // 全弾が命中し、HP2の通常敵は3発まで生存して4発で撃破される
+                    assert(enemy.hp == (count <= 4 ? 2 : 1000) - count / 2);
+                    assert(enemy.active == (enemy.hp > 0));
                     for (int i = 0; i < count; ++i) assert(!g.m_shots[i].active);
                 }
             }
@@ -774,8 +775,9 @@ struct HomingShotTests {
                     g.m_difficulty = difficulty;
                     g.m_shots.fill({});
                     Game::Stage4Module::FireBossPartBarrage(g, boss);
-                    const auto& shot = g.m_shots[0];
-                    assert(shot.active);
+                    const auto cannon = std::find_if(g.m_shots.begin(), g.m_shots.end(), [](const auto& shot) { return shot.active && shot.stage4.kind == ShooterStages::Stage4::ShotKind::Cannonball; });
+                    assert(cannon != g.m_shots.end());
+                    const auto& shot = *cannon;
                     if (difficulty == Normal) normal = shot;
                     const float speed = difficulty == Easy ? 0.75f : 1.0f;
                     const float radius = difficulty == Easy ? 0.7f : 1.0f;
@@ -786,22 +788,22 @@ struct HomingShotTests {
                     assert(std::abs(shot.stage4.explosionRadius - normal.stage4.explosionRadius * radius) < 0.00001f);
                     assert(std::abs(shot.stage4.gravityScale - normal.stage4.gravityScale * speed * speed) < 0.00001f);
                     int count = 0;
-                    for (const auto& bullet : g.m_shots) count += bullet.active;
-                    assert(count == (weapon == Weapon::SiegeMortar ? (difficulty == Easy ? 4 : 6) : 1));
+                    for (const auto& bullet : g.m_shots) count += bullet.active && bullet.stage4.kind == ShooterStages::Stage4::ShotKind::Cannonball;
+                    assert(count == (weapon == Weapon::SiegeMortar ? g.BossVolleyCount(difficulty == Easy ? 4 : 6) : 1));
                 }
             }
             // 一周期分の副砲を集計し、散射と狙撃の両方の減少を確認する
             for (auto difficulty : {Normal, Hard, Easy}) {
                 g.m_difficulty = difficulty;
                 int count = 0;
-                for (int frame = 1; frame < 180; ++frame) {
+                for (int frame = 1; frame < g.BossVolleyInterval(180); ++frame) {
                     boss.age = frame;
                     g.m_shots.fill({});
                     Game::Stage4Module::TickSecondaryGunAttacks(g, boss);
                     for (const auto& shot : g.m_shots)
                         if (shot.active && !shot.stage2.delayedEngine) ++count;
                 }
-                assert(count == (difficulty == Easy ? 14 : 26));
+                assert(count == 2 * (g.BossVolleyCount(difficulty == Easy ? 4 : 8) + g.BossVolleyCount(difficulty == Easy ? 3 : 5)));
             }
         }
     }

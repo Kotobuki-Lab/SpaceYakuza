@@ -262,7 +262,7 @@ bool SideScrollingShooter::Stage2Module::HandleBossInteractionAfterTick(
                 targetX + direction.x * 18.0f,
                 targetY + direction.y * 18.0f,
                 targetZ + direction.z * 18.0f, 0.52f,
-                player.x, player.y, player.z, 0.38f)) {
+                player.x, player.y, player.z, PlayerHitRadius3D)) {
                 shooter.DamagePlayer();
                 hitPlayer = true;
             }
@@ -318,8 +318,9 @@ void SideScrollingShooter::Stage2Module::TickBossPhase1(
     if (!shooter.IsRailGameplayActive()) boss.z = ToRailZFromSideX(boss.x);
 
     // 潜砂艦の左右ハッチから交互に自機狙いミサイルを発射する
-    if (boss.age % 90 == 0 || boss.age % 90 == 10) {
-        const float side = boss.age % 90 == 0 ? -1.0f : 1.0f;
+    const int beat = boss.age % shooter.BossVolleyInterval(90);
+    if (beat == 0 || beat == 10 || (shooter.m_difficulty == Hard && beat == 20)) {
+        const float side = beat == 10 ? 1.0f : -1.0f;
         SpawnMissile(shooter, boss.x, boss.y - 0.10f, boss.z + side * 1.55f, side);
     }
 }
@@ -337,9 +338,11 @@ void SideScrollingShooter::Stage2Module::TickBossPhase2(
         (targetZ - shooter.m_stage2.boss.sandSubmarineOffsetZ) * 0.025f;
     shooter.m_stage2.boss.landBattleshipOffsetY +=
         (-0.45f - shooter.m_stage2.boss.landBattleshipOffsetY) * 0.06f;
-    if (boss.age % 120 < 3) {
-        const int launchIndex = boss.age % 120;
-        LaunchFunnel(shooter, boss, boss.age / 120 * 3 + launchIndex, false);
+    // 射出口を順送りし、難易度に応じた数だけ時間差で射出する
+    const int interval = shooter.BossVolleyInterval(120);
+    const int count = 3 + shooter.m_difficulty;
+    if (boss.age % interval < count) {
+        LaunchFunnel(shooter, boss, boss.age / interval * count + boss.age % interval, false);
     }
 }
 
@@ -404,10 +407,9 @@ void SideScrollingShooter::Stage2Module::TickBossPhase3(
         if (--cooldown > 0) continue;
         LaunchFunnel(shooter, boss, hatch, true);
         const int launchCount = shooter.m_stage2.boss.funnelLaunchCounts[hatch]++;
-        cooldown = ShooterStages::Stage2::Phase3FunnelLaunchInterval(hatch, launchCount);
+        cooldown = shooter.BossVolleyInterval(ShooterStages::Stage2::Phase3FunnelLaunchInterval(hatch, launchCount));
         break;
     }
-    if (boss.age % 72 == 0) FireBossPartBarrage(shooter, boss);
 }
 
 void SideScrollingShooter::Stage2Module::LaunchFunnel(
@@ -788,7 +790,7 @@ bool SideScrollingShooter::Stage2Module::TryHitBossPart(
 }
 
 void SideScrollingShooter::Stage2Module::FireBossPartBarrage(
-    SideScrollingShooter& shooter, const Enemy& boss) {
+    SideScrollingShooter& shooter, Enemy& boss) {
     constexpr float ModelScale = 1.92f;
     constexpr Vector3 PartPosition[] = {
         {-2.30f, 2.08f, 0.0f}, {-0.55f, 2.60f, -0.92f},
@@ -846,6 +848,20 @@ void SideScrollingShooter::Stage2Module::FireBossPartBarrage(
         }
     }
     if (fired) shooter.PlayEnemyShotSound();
+
+    // 偶数扇の中央を空けて副砲の斉射に重ね、HARDでは固定角の環も加える
+    if (!fired) return;
+    const unsigned volley = boss.randomVolley++;
+    const bool final = boss.phase >= 3;
+    const bool hard = shooter.m_difficulty == Hard;
+    if (shooter.m_difficulty == Easy && !final) return;
+    if (!hard && (!final || shooter.m_difficulty == Easy) && volley % 2) return;
+    using namespace EnemyScript;
+    const bool ring = hard && volley % 4 == 0;
+    const float count = hard && final ? 4.0f : 2.0f;
+    const Command wall[] = {{ShotLook, 0, 3, 3}, {ShotPattern, 0, 1, 1},
+        ring ? Command{FireRing, 0, count + 2, 0.017f, 30} : Command{FireFan, 0, count, 72, 0.019f}};
+    ScriptedEnemyBehavior::FireCommands(shooter, boss, {wall, 3});
 }
 
 void SideScrollingShooter::Stage2Module::TickSpecialShotBeforeMove(

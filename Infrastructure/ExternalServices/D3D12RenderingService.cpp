@@ -32,6 +32,8 @@ VS_OUTPUT VSPlayerShot(uint vertexId : SV_VertexID)
     localPosition.y = float((vertexId & 1) << 1) - 1.0f;
 
     output.position = mul(float4(localPosition, 0.0f, 1.0f), u_transform);
+    // 回転後の中心からの距離だけ縦横比を補正する
+    if (u_padding > 0.5f) output.position.y += (output.position.y - u_transform[3][1]) * (u_direction - 1.0f);
     output.uv = localPosition;
     return output;
 }
@@ -85,6 +87,16 @@ float4 PSPlayerShot(VS_OUTPUT input) : SV_TARGET
         alpha = saturate((core + glow * 0.48f) * endMask);
         color = lerp(float3(0.05f, 0.58f, 1.0f), float3(0.92f, 1.0f, 1.0f), core) * pulse;
     }
+    else if (u_padding > 0.5f)
+    {
+        // 玉・米粒・針は同じ距離場を使い、輪だけ中心を抜く
+        float r = length(uv);
+        float body = u_padding > 4.5f ? abs(r - 0.67f) * 2.9f : r;
+        alpha = 1.0f - smoothstep(0.64f, 1.0f, body);
+        float core = 1.0f - smoothstep(0.06f, 0.44f, body);
+        float rim = saturate(1.0f - abs(body - 0.73f) * 10.0f);
+        color = lerp(u_color.rgb, float3(1.0f, 0.84f, 0.80f), max(core, rim * 0.68f)) * pulse;
+    }
     else
     {
         // ENEMY: 白熱した芯を橙色の炎と赤い揺らぎが包む敵弾
@@ -98,7 +110,9 @@ float4 PSPlayerShot(VS_OUTPUT input) : SV_TARGET
         float core = (1.0f - smoothstep(0.035f, 0.20f, distanceFromCore)) *
             (1.0f - smoothstep(0.42f, 0.82f, abs(p.x)));
         alpha = saturate(outerGlow * 0.52f + flame * 0.72f + core);
-        color = lerp(float3(0.72f, 0.002f, 0.001f), float3(1.0f, 0.075f, 0.008f), flame);
+        color = lerp(float3(0.72f, 0.002f, 0.001f), u_color.rgb, flame);
+        // 葡萄色の炎にも輪郭を見分けるための淡い縁を付ける
+        if (u_color.r < 0.6f) core = max(core, saturate(1.0f - abs(distanceFromCore - 0.48f) * 16.0f));
         color = lerp(color, float3(1.0f, 0.82f, 0.62f), core) * pulse;
         if (u_shotType > 5.5f)
         {
@@ -106,8 +120,9 @@ float4 PSPlayerShot(VS_OUTPUT input) : SV_TARGET
             color = lerp(float3(0.001f, 0.08f, 0.78f), float3(0.02f, 0.42f, 1.0f), flame);
             color = lerp(color, float3(0.68f, 0.94f, 1.0f), core) * pulse;
         }
-        else if (u_shotType > 4.5f) color = 1.0f - saturate(color);
     }
+    // グレイズ警告は全形状で発光色を反転する
+    if (u_shotType == 5.0f) color = 1.0f - saturate(color);
 
     alpha *= saturate(u_color.a);
     if (alpha < 0.01f) discard;
@@ -1536,10 +1551,11 @@ void D3D12RenderingService::DrawPlayerShot(const PlayerShotVisual& shot) {
         DirectX::XMMatrixRotationZ(shot.direction) *
         DirectX::XMMatrixTranslation(shot.position.x, shot.position.y, shot.depth);
     DirectX::XMStoreFloat4x4(&cbData->u_wvpMatrix, DirectX::XMMatrixTranspose(matrix));
-    cbData->u_Color = {1.0f, 1.0f, 1.0f, shot.opacity};
+    cbData->u_Color = {shot.tint.x, shot.tint.y, shot.tint.z, shot.opacity};
     cbData->u_time = shot.time;
     cbData->u_shapeType = static_cast<float>(shot.type);
-    cbData->u_rotAngle = shot.direction;
+    cbData->u_rotAngle = shot.aspect;
+    cbData->u_pad[0] = static_cast<float>(shot.shape);
 
     // 通常敵弾だけ深度テスト有効PSOを使い、3D形状の深度バッファを参照する
     const int previousPipelineType = m_currentPipelineType;

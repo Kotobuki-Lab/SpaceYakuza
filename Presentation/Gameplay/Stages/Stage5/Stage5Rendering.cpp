@@ -1601,7 +1601,7 @@ void SideScrollingShooter::Stage5Module::DrawTayamaDragon(
         const float glow = SmoothStep(ShooterStages::Stage5::TayamaDragonBarrageGlow(
             attackTimeline));
         if (glow > 0.0f) {
-            const int volley = shooter.m_stage5.attackTimer /
+            const int volley = shooter.m_stage5.tayamaDragonAttackTimer /
                 ShooterStages::Stage5::TayamaDragonBarrageIntervalFrames;
             const Vector3 source = TayamaDragonSegmentPosition(shooter,
                 Sources[volley % static_cast<int>(std::size(Sources))], railWeight);

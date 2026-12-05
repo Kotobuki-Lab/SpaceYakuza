@@ -4,7 +4,7 @@
   "chapterLength": 1500,
   "chapters": [
     {
-      "comment": "速さ違いの弾の列: 同じ向きに速さの違う弾が並ぶので、列の切れ目を見て横切る",
+      "comment": "速度差のある砲列と車線を変える護衛。レーザーの後から波形列が迫る",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -31,15 +31,15 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcNormal",
-          "firstFrame": 180,
-          "interval": 14,
+          "script": "PassReturn",
+          "firstFrame": 80,
+          "interval": 7,
+          "count": 23,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.75,
+          "railX": -0.47,
+          "y": 0.7,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 5
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
@@ -55,14 +55,14 @@
         {
           "type": "ScriptedEnemy",
           "script": "ArcNormal",
-          "firstFrame": 440,
-          "interval": 14,
+          "firstFrame": 358,
+          "interval": 8,
+          "count": 19,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.75,
+          "railX": 0.47,
+          "y": -0.72,
           "railZ": 60,
           "randomPosition": false,
-          "count": 5,
           "mirror": true
         },
         {
@@ -75,6 +75,43 @@
           "y": 0.95,
           "railZ": 60,
           "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Slipstream",
+          "firstFrame": 665,
+          "interval": 8,
+          "count": 20,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 672,
+          "interval": 8,
+          "count": 10,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.8,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 672,
+          "interval": 8,
+          "count": 10,
+          "sideX": 2.975,
+          "railX": 0.47,
+          "y": -0.8,
+          "railZ": 62,
+          "randomPosition": false,
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -101,14 +138,14 @@
         {
           "type": "ScriptedEnemy",
           "script": "WaveNormal",
-          "firstFrame": 1020,
-          "interval": 20,
+          "firstFrame": 1015,
+          "interval": 10,
+          "count": 14,
           "sideX": 2.6,
-          "railX": -0.4,
-          "y": 0.3,
+          "railX": -0.47,
+          "y": 0.42,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 4
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
@@ -135,33 +172,33 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "PincerNormal",
-          "firstFrame": 1380,
-          "interval": 16,
+          "script": "ArcNormal",
+          "firstFrame": 1280,
+          "interval": 9,
+          "count": 14,
           "sideX": 2.6,
-          "railX": -0.7,
-          "y": 0.9,
+          "railX": -0.47,
+          "y": 0.92,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 2
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "PincerNormal",
-          "firstFrame": 1380,
-          "interval": 16,
+          "script": "ArcNormal",
+          "firstFrame": 1288,
+          "interval": 9,
+          "count": 14,
           "sideX": 2.6,
-          "railX": 0.7,
-          "y": -0.9,
+          "railX": 0.47,
+          "y": -0.92,
           "railZ": 60,
           "randomPosition": false,
-          "count": 2,
           "mirror": true
         }
       ]
     },
     {
-      "comment": "レーザーの間で: 上下を塞ぐレーザーの内側で、横向きの弾の壁をくぐる",
+      "comment": "レーザーの間で横移動する扇を抜け、爆撃機の散弾をかわす",
       "rules": [
         {
           "type": "LinkedLaserEnemy",
@@ -170,6 +207,18 @@
           "sideX": 1.12,
           "railX": -0.45,
           "y": 0,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PassReturn",
+          "firstFrame": 145,
+          "interval": 9,
+          "count": 16,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.86,
           "railZ": 60,
           "randomPosition": false
         },
@@ -187,26 +236,14 @@
         {
           "type": "ScriptedEnemy",
           "script": "PincerNormal",
-          "firstFrame": 260,
-          "interval": 16,
+          "firstFrame": 153,
+          "interval": 9,
+          "count": 16,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.9,
+          "railX": 0.47,
+          "y": -0.86,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3
-        },
-        {
-          "type": "ScriptedEnemy",
-          "script": "PincerNormal",
-          "firstFrame": 260,
-          "interval": 16,
-          "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.9,
-          "railZ": 60,
-          "randomPosition": false,
-          "count": 3,
           "mirror": true
         },
         {
@@ -217,6 +254,19 @@
           "sideX": 2.6,
           "railX": 0.3,
           "y": -0.95,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Slipstream",
+          "firstFrame": 428,
+          "interval": 8,
+          "count": 23,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.7,
           "railZ": 60,
           "randomPosition": false,
           "mirror": true
@@ -244,15 +294,28 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcNormal",
-          "firstFrame": 880,
-          "interval": 14,
+          "script": "Split",
+          "firstFrame": 821,
+          "interval": 8,
+          "count": 11,
           "sideX": 2.6,
-          "railX": -0.5,
-          "y": 0.75,
+          "railX": -0.47,
+          "y": 0.55,
           "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 821,
+          "interval": 8,
+          "count": 11,
+          "sideX": 2.975,
+          "railX": -0.47,
+          "y": 0.55,
+          "railZ": 62,
           "randomPosition": false,
-          "count": 5
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -279,15 +342,27 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "WaveNormal",
+          "script": "Slipstream",
           "firstFrame": 1200,
-          "interval": 20,
+          "interval": 8,
+          "count": 17,
           "sideX": 2.6,
-          "railX": 0.4,
-          "y": -0.3,
+          "railX": -0.47,
+          "y": 0.8,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Slipstream",
+          "firstFrame": 1207,
+          "interval": 8,
+          "count": 17,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.8,
           "railZ": 60,
           "randomPosition": false,
-          "count": 5,
           "mirror": true
         },
         {
@@ -303,7 +378,7 @@
       ]
     },
     {
-      "comment": "爆撃機の弾幕: ゆっくり進む爆撃機の重ね撃ちを、機銃ヘリの壁と一緒に避ける",
+      "comment": "爆撃機の散弾に反転アーク、ミサイル、車線を横切る扇が続く",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -315,6 +390,19 @@
           "y": 0.5,
           "railZ": 60,
           "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "PassReturn",
+          "firstFrame": 115,
+          "interval": 8,
+          "count": 22,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.68,
+          "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -331,14 +419,27 @@
         {
           "type": "ScriptedEnemy",
           "script": "ArcNormal",
-          "firstFrame": 420,
-          "interval": 14,
+          "firstFrame": 426,
+          "interval": 8,
+          "count": 16,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.8,
+          "railX": -0.47,
+          "y": 0.7,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "ArcNormal",
+          "firstFrame": 433,
+          "interval": 8,
+          "count": 16,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.7,
           "railZ": 60,
           "randomPosition": false,
-          "count": 5
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -360,6 +461,31 @@
           "railX": 0.6,
           "y": -0.95,
           "railZ": 60,
+          "randomPosition": false,
+          "mirror": true
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 782,
+          "interval": 10,
+          "count": 8,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.46,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 782,
+          "interval": 10,
+          "count": 8,
+          "sideX": 3.025,
+          "railX": 0.47,
+          "y": -0.46,
+          "railZ": 62,
           "randomPosition": false,
           "mirror": true
         },
@@ -395,27 +521,27 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "PincerNormal",
-          "firstFrame": 1150,
-          "interval": 16,
+          "script": "Slipstream",
+          "firstFrame": 1140,
+          "interval": 9,
+          "count": 15,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.9,
+          "railX": -0.47,
+          "y": 0.86,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 3
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
-          "script": "PincerNormal",
-          "firstFrame": 1150,
-          "interval": 16,
+          "script": "Slipstream",
+          "firstFrame": 1147,
+          "interval": 8,
+          "count": 14,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.9,
+          "railX": 0.47,
+          "y": -0.86,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3,
           "mirror": true
         },
         {
@@ -432,7 +558,7 @@
       ]
     },
     {
-      "comment": "中型機「迎撃機」: 速さ違いの三重の回転弾、重ねた扇、ゆっくり回る大きな輪",
+      "comment": "迎撃機の多重輪をくぐり、両脇の車線から護衛が扇を広げる",
       "rules": [
         {
           "type": "ScriptedEnemy",
@@ -447,27 +573,40 @@
         },
         {
           "type": "ScriptedEnemy",
-          "script": "ArcNormal",
-          "firstFrame": 450,
-          "interval": 16,
+          "script": "PassReturn",
+          "firstFrame": 184,
+          "interval": 9,
+          "count": 12,
           "sideX": 2.6,
-          "railX": -0.6,
-          "y": 0.8,
+          "railX": -0.47,
+          "y": 0.78,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Slipstream",
+          "firstFrame": 192,
+          "interval": 9,
+          "count": 12,
+          "sideX": 2.6,
+          "railX": 0.47,
+          "y": -0.78,
           "railZ": 60,
           "randomPosition": false,
-          "count": 4
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
           "script": "ArcNormal",
-          "firstFrame": 600,
-          "interval": 16,
+          "firstFrame": 470,
+          "interval": 8,
+          "count": 20,
           "sideX": 2.6,
-          "railX": 0.6,
-          "y": -0.8,
+          "railX": 0.47,
+          "y": -0.72,
           "railZ": 60,
           "randomPosition": false,
-          "count": 4,
           "mirror": true
         },
         {
@@ -480,6 +619,31 @@
           "y": 0.95,
           "railZ": 60,
           "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 785,
+          "interval": 7,
+          "count": 10,
+          "sideX": 2.6,
+          "railX": -0.47,
+          "y": 0.6,
+          "railZ": 60,
+          "randomPosition": false
+        },
+        {
+          "type": "ScriptedEnemy",
+          "script": "Split",
+          "firstFrame": 785,
+          "interval": 7,
+          "count": 10,
+          "sideX": 2.95,
+          "railX": -0.47,
+          "y": 0.6,
+          "railZ": 62,
+          "randomPosition": false,
+          "mirror": true
         },
         {
           "type": "ScriptedEnemy",
@@ -506,26 +670,26 @@
         {
           "type": "ScriptedEnemy",
           "script": "PincerNormal",
-          "firstFrame": 1300,
-          "interval": 16,
+          "firstFrame": 1190,
+          "interval": 10,
+          "count": 14,
           "sideX": 2.6,
-          "railX": -0.7,
-          "y": 0.9,
+          "railX": -0.47,
+          "y": 0.96,
           "railZ": 60,
-          "randomPosition": false,
-          "count": 3
+          "randomPosition": false
         },
         {
           "type": "ScriptedEnemy",
           "script": "PincerNormal",
-          "firstFrame": 1300,
-          "interval": 16,
+          "firstFrame": 1199,
+          "interval": 10,
+          "count": 14,
           "sideX": 2.6,
-          "railX": 0.7,
-          "y": -0.9,
+          "railX": 0.47,
+          "y": -0.96,
           "railZ": 60,
           "randomPosition": false,
-          "count": 3,
           "mirror": true
         }
       ]

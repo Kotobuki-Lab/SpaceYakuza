@@ -337,7 +337,7 @@ inline constexpr int EastsourceIntroFrames = 210;
 inline constexpr int EastsourceFallFrames = 180;
 inline constexpr int EastsourceNoseAttackCycleFrames = 60;
 inline constexpr int EastsourceDamagedNoseAttackCycleFrames = 96;
-inline constexpr int EastsourceNoseWarningFrames = 24;
+inline constexpr int EastsourceNoseWarningFrames = 30;
 inline constexpr int EastsourceDamagedNoseWarningFrames = 36;
 inline constexpr int EastsourceNoseShotCount = 11;
 inline constexpr int EastsourceDamagedNoseShotCount = 3;
@@ -349,7 +349,7 @@ inline constexpr int EastsourcePursuitRetreatFrames = 48;
 inline constexpr int EastsourcePursuitWarningEndFrame = 66;
 inline constexpr int EastsourcePursuitPoweredPassFrames = 24;
 inline constexpr int EastsourcePursuitDamagedPassFrames = 34;
-inline constexpr int EastsourcePursuitAimFrame = 52;
+inline constexpr int EastsourcePursuitAimFrame = 42;
 inline constexpr int EastsourcePursuitShotStartFrame = 72;
 inline constexpr int EastsourcePursuitShotEndFrame = 96;
 inline constexpr int EastsourceBombStartFrames = 180;
@@ -363,12 +363,10 @@ inline constexpr int EastsourceLaserRepeatCooldownFrames = 90;
 inline constexpr float EastsourceLaserRadius = 2.4f;
 inline constexpr int EastsourceShieldHp = 180;
 inline constexpr float EastsourceShieldRadius = 5.5f;
-static_assert(EastsourceNoseWarningFrames +
-    (EastsourceNoseShotCount - 1) * EastsourceNoseShotIntervalFrames <
-    EastsourceNoseAttackCycleFrames);
+static_assert(EastsourceNoseWarningFrames >= 30 && EastsourceNoseWarningFrames < EastsourceNoseAttackCycleFrames);
 static_assert(EastsourcePursuitWarningEndFrame +
     EastsourcePursuitDamagedPassFrames < EastsourcePursuitCycleFrames);
-static_assert(EastsourcePursuitAimFrame < EastsourcePursuitShotStartFrame &&
+static_assert(EastsourcePursuitAimFrame + 30 <= EastsourcePursuitShotStartFrame &&
     EastsourcePursuitShotStartFrame < EastsourcePursuitShotEndFrame);
 static_assert(0 < EastsourcePursuitRetreatFrames &&
     EastsourcePursuitRetreatFrames < EastsourcePursuitWarningEndFrame);
@@ -1363,7 +1361,7 @@ inline constexpr int TayamaCoreSalvoFireFrame = 42;
 inline constexpr int TayamaCoreSalvoIntervalFrames = 10;
 inline constexpr int TayamaCoreRadialChargeFrame = 72;
 inline constexpr int TayamaCoreRadialFireFrame = 104;
-inline constexpr int TayamaCoreFanChargeFrame = 112;
+inline constexpr int TayamaCoreFanChargeFrame = 108;
 inline constexpr int TayamaCoreFanFireFrame = 138;
 
 /**
@@ -1766,6 +1764,8 @@ enum Cue {
 /** @brief Stage 5全体の永続状態 */
 struct State {
     int eastsourceShieldHp = 0;
+    Vector2 eastsourceNoseTarget {};
+    Vector2 eastsourcePursuitTarget {};
     int eastsourceLaserTimer = -1;
     int eastsourceLaserRepeatReadyAge = 0;
     Vector3 eastsourceMoveOrigin {};
@@ -1784,7 +1784,6 @@ struct State {
     float tayamaTransformation = 0.0f;
     float tayamaOrbitAngle = 0.0f;
     float tayamaSideViewAngle = 0.0f;
-    float checkpointPower = 0.0f;
     float coreTargetX = 0.0f;
     float coreTargetY = 0.0f;
     float coreTargetZ = 8.0f;

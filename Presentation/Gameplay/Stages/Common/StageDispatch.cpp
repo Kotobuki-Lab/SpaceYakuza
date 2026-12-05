@@ -323,6 +323,8 @@ bool SideScrollingShooter::StageDispatch::IsShotCullProtected(
 
 float SideScrollingShooter::StageDispatch::EnemyShotHitRadius(
     const SideScrollingShooter& shooter, const Shot& shot) {
+    // 追加形状の判定を従来の炎と同じ奥行き倍率で換算する
+    if (shot.shape) return shot.hitRadius * (shooter.IsRailGameplayActive() ? 0.28f / EnemyShotShapes[0].radius : 1.0f);
     switch (shooter.m_stageNumber) {
     case 2: return Stage2Module::EnemyShotHitRadius(shot, shooter.IsRailGameplayActive());
     case 4: return Stage4Module::EnemyShotHitRadius(shot, shooter.IsRailGameplayActive());

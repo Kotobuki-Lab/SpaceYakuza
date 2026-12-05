@@ -947,10 +947,11 @@ void PortableRenderingService::DrawPlayerShot(const PlayerShotVisual& shot) {
     draw.depth = shot.depthTest;
     draw.uniforms.matrix = Matrix4x4::Translation({shot.position.x, shot.position.y, shot.depth}) *
         Matrix4x4::RotationZ(shot.direction) * Matrix4x4::Scale({shot.size.x, shot.size.y, 1});
-    draw.uniforms.color = {1, 1, 1, shot.opacity};
+    draw.uniforms.color = {shot.tint.x, shot.tint.y, shot.tint.z, shot.opacity};
     draw.uniforms.time = shot.time;
     draw.uniforms.shape = static_cast<float>(shot.type);
-    draw.uniforms.rotation = shot.direction;
+    draw.uniforms.rotation = shot.aspect;
+    draw.uniforms.padding = static_cast<float>(shot.shape);
     impl_->draws.push_back(draw);
 }
 

@@ -53,7 +53,7 @@ public:
     /** @brief 機体タイプ別の自機弾パラメータ */
     inline static constexpr std::array<PlayerShotParameters, 3> PlayerShotConfigs {{
         // HOMING
-        { 10, 2, 0.038f, 5.0f, 0.08f, 0.05f, 0.025f, 1, 0.150f, false },
+        { 12, 2, 0.038f, 5.0f, 0.08f, 0.05f, 0.025f, 1, 0.150f, false },
         // PIERCING
         { 18, 2, 0.052f, 0.0f, 0.12f, 0.15f, 0.032f, 1, 0.000f, true },
         // SPREAD
@@ -157,7 +157,29 @@ private:
     class Stage5Module;
     class CityBackgroundModule;
 
+    /** @brief 次の発射から適用する2D敵弾の運動設定 */
+    struct ScriptShotStyle {
+        float accel = 0.0f;
+        float curve = 0.0f;
+        int reaim = 0;
+        std::uint16_t splitAfter = 0;
+        std::uint8_t children = 0, bounces = 0;
+    };
+
+    // 敵弾の描画半径と発光部より内側の判定半径
+    static constexpr struct { Vector2 size; float radius; } EnemyShotShapes[] = {
+        {{0.055f, 0.028f}, 0.022f}, {{0.018f, 0.018f}, 0.017f},
+        {{0.039f, 0.039f}, 0.044f}, {{0.030f, 0.013f}, 0.014f},
+        {{0.048f, 0.008f}, 0.009f}, {{0.029f, 0.029f}, 0.032f}
+    };
+
     struct Shot {
+        ScriptShotStyle style {};
+        float scriptSpeed = -1.0f; // 負なら通常の速度更新のみ
+        float launchSpeed = 0.0f;
+        Vector3 railDirection {}; // スクリプト速度1あたりのワールド速度
+        float scriptDirection = 0.0f;
+        int motionAge = 0;
 #if defined(_DEBUG)
         // 描画専用の問い合わせは命中を返さず、全有効部位の判定形状を列挙する
         Renderer* hitboxRenderer = nullptr;
@@ -194,7 +216,9 @@ private:
         bool special = false;
         bool piercing = false;
         bool bomb = false;
+        std::uint8_t shape = 0, color = 0;
         bool grazed = false;
+        bool roadEnemyShot = false;
         bool firedByBoss = false;
         bool tayamaDragonOrbit = false;
         bool eastsourcePursuit = false;
@@ -284,10 +308,12 @@ private:
         int type = 0;
         int age = 0;
         int motionAge = 0;
+        int meteorImmuneUntilAge = 0;
         int recoilAge = 0;
         int recoilType = 0;
         int shotInterval = 0;
         int attackWarningFrames = 0;
+        int barrageCooldown = 0;
         float attackWarningTargetX = 0.0f;
         float attackWarningTargetY = 0.0f;
         float attackWarningTargetZ = PlayerRailZ;
@@ -298,6 +324,7 @@ private:
         std::array<int, BossPartCount> bossPartMaxHp {};
         std::array<int, BossPartCount> bossPartHitFlashFrames {};
         bool collisionEnabled = true;
+        bool pendingHomingHalfDamage = false;
         bool entersWallFromTop = false;
         float droneWallOpacity = 1.0f;
         // 行動スクリプト敵の実行状態
@@ -307,9 +334,14 @@ private:
         int scriptLoop = 0;
         float scriptVX = 0.0f;
         float scriptVY = 0.0f;
+        float scriptWeaveOrigin = 0.0f;
         float scriptBaseY = 0.0f;
         // FireRingの1発目に加える回転角（度）
         float scriptAngle = 0.0f;
+        ScriptShotStyle shotStyle {};
+        std::uint8_t stack = 1;
+        std::uint8_t shotShape = 0, shotColor = 0;
+        unsigned randomVolley = 0;
         // 行動スクリプトの上下を反転するか
         bool scriptMirror = false;
         const EnemyBehavior* behavior = nullptr;
@@ -399,9 +431,8 @@ private:
         bool bombAwarded = false;
     };
 
-    static constexpr int ShotCapacity = 512;
-    static constexpr int Stage5ShotCapacity = 1024;
-    static constexpr int EnemyCapacity = 12;
+    static constexpr int ShotCapacity = 1024;
+    static constexpr int EnemyCapacity = 64;
     static constexpr int ItemCapacity = 48;
     static constexpr int ExplosionCapacity = ShotCapacity + 32;
     static_assert(ExplosionCapacity >= ShotCapacity);
@@ -427,6 +458,8 @@ private:
     static constexpr int DebrisCapacity = 96;
     static constexpr int DebrisLifetimeFrames = 36;
     static constexpr float MaxPower = 4.0f;
+    // ponytail: 1面道中の半数撃破でPower 2.67に達する固定値。シート変更時は各分母を新しい出現数の半分に更新する
+    static constexpr float RoadEnemyPower[] = {2.67f / 93, 2.67f / 166, 2.67f / 243};
     static constexpr int ChapterLengthFrames = 500;
     // 難易度別シートが持てるチャプター数の上限
     static constexpr int MaxChapterCount = 5;
@@ -460,8 +493,12 @@ private:
     static constexpr float Side2DPlayerMaxY = 1.53f;
     /** @brief 自機弾が画面外へ抜けるまで保持する余白 */
     static constexpr float Side2DShotCullMargin = 0.25f;
+    static constexpr float PlayerHitRadius2D = 0.025f;
+    static constexpr float PlayerHitRadius3D = 0.19f;
     static constexpr float PlayerRailZ = 8.0f;
     static constexpr float SidePlaneZ = 10.0f;
+    /** @brief 2D表示時の敵モデルの奥行きを取得する @param type 敵種別 @return モデル原点のZ座標 */
+    static constexpr float SideEnemyZ(int type) { return SidePlaneZ + (type == 2 ? 2.2f : 1.5f); }
     static constexpr float EnemyRailFarZ = 60.0f;
     /** @brief 3D時に敵発射体を生成しない自機中心の球半径 */
     static constexpr float EnemyProjectileNoFireDistance3D = 16.0f;
@@ -646,8 +683,6 @@ private:
      * @return 難易度倍率を適用したHP
      */
     static constexpr int ScaleHpForDifficulty(int hp, DifficultyType difficulty);
-    /** @brief 敵機HPへ難易度倍率を適用する */
-    void ApplyDifficultyToEnemyHp(Enemy& enemy) const;
     /** @brief ボス本体と部位HPへ難易度倍率を適用する */
     void ApplyDifficultyToBossHp(Enemy& boss) const;
     /** @brief Stage 5専用弱点HPへ難易度倍率を適用する */
@@ -685,6 +720,27 @@ private:
      * @param boss 弾幕を発射するボス
      */
     void FireBossPartBarrage(const Enemy& boss);
+
+    /** @brief 難易度別にボス攻撃間隔を丸める @param frames 基準間隔 @return 発射間隔 */
+    int BossVolleyInterval(int frames) const {
+        // EASY、NORMAL、HARDの順に待機時間を短縮する
+        constexpr int percent[] = {90, 80, 65};
+        return (frames * percent[m_difficulty] + 50) / 100;
+    }
+
+    /** @brief 基準弾数を難易度別に増やす @param count 基準弾数 @return 一斉射の弾数 */
+    int BossVolleyCount(int count) const {
+        // 少数の扇でも最低一発増やす
+        constexpr int percent[] = {110, 130, 160};
+        return (std::max)(count + 1, (count * percent[m_difficulty] + 50) / 100);
+    }
+
+    /** @brief 次の一斉射を30フレーム前から予告する @param boss 発射元 @param frames 基準間隔 @return 発射フレームならtrue */
+    bool BossVolleyDue(Enemy& boss, int frames) const {
+        // 攻撃再開時も初回の予告時間を確保する
+        if (boss.barrageCooldown == 0) boss.barrageCooldown = (std::max)(31, BossVolleyInterval(frames));
+        return --boss.barrageCooldown == 0;
+    }
     /**
      * @brief ボス本体へダメージを与え、攻撃フェーズを更新する
      * @param boss ダメージ対象のボス
@@ -712,10 +768,11 @@ private:
      * @param railSpeed 3D速度、負数なら既定値
      * @param damage ダメージ
      * @param target 3Dで予告済みのワールド座標、nullなら発射時に選択
+     * @param roadEnemyShot 道中の敵が発射した場合true
      * @return なし
      */
     void SpawnShot(float x, float y, float vx, float vy, bool enemy,
-        float z = -1.0f, float railSpeed = -1.0f, int damage = 1, const Vector3* target = nullptr);
+        float z = -1.0f, float railSpeed = -1.0f, int damage = 1, const Vector3* target = nullptr, bool roadEnemyShot = false);
     /**
      * @brief 敵発射体の生成位置が3D時の自機接近禁止範囲外か判定する
      * @param x 発射元ゲーム座標X
@@ -725,11 +782,11 @@ private:
      */
     bool CanSpawnEnemyProjectile(float x, float y, float z) const;
     /**
-     * @brief 現在のStageで利用できる弾プール容量を取得する
-     * @return Stage 5は1024、それ以外は512
+     * @brief 全ステージ共通の弾プール容量を取得する
+     * @return 弾の最大数
      */
     constexpr int ActiveShotCapacity() const {
-        return m_stageNumber == 5 ? Stage5ShotCapacity : ShotCapacity;
+        return ShotCapacity;
     }
     /**
      * @brief XYZ速度を指定して固定長プールへ弾を生成する
@@ -743,9 +800,10 @@ private:
      * @param barrageIndex 弾幕内の弾番号
      * @param barrageCount 弾幕の総弾数
      * @param firedByBoss ボスが発射した弾の場合true
-     * @return なし
+     * @param eastsourcePursuit 追撃弾の場合true
+     * @return 生成した弾、生成できない場合はnullptr
      */
-    void SpawnShotDirect(float x, float y, float z, float vx, float vy, float vz, bool enemy,
+    Shot* SpawnShotDirect(float x, float y, float z, float vx, float vy, float vz, bool enemy,
         int barrageIndex = -1, int barrageCount = 0, bool firedByBoss = false,
         bool eastsourcePursuit = false);
     /**
@@ -1234,7 +1292,7 @@ private:
         m_activePlayer = previous;
     }
 
-    std::array<Shot, Stage5ShotCapacity> m_shots {};
+    std::array<Shot, ShotCapacity> m_shots {};
     std::array<Enemy, EnemyCapacity> m_enemies {};
     // 描画命令だけをフレーム内で共有し、部位破壊後は再構築する
     struct EnemyModelCollisionCache {
